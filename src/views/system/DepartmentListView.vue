@@ -100,9 +100,8 @@
           <template #default="{ row }">
             <el-tooltip
               :content="getChildrenTooltip(row)"
-              placement="top-start"
+              placement="top"
               :show-after="500"
-              :offset="0"
             >
               <div class="dept-tree-cell" :class="`dept-tree-cell--level-${Math.min(row.level || 1, MAX_DEPARTMENT_LEVEL)}`">
                 <span class="dept-node-icon">
@@ -638,10 +637,11 @@ const handleRowClick = (row: DepartmentManageNode, column: any, event: Event) =>
 }
 
 const getChildrenTooltip = (row: DepartmentManageNode) => {
+  const deptName = row.name || '未命名部门'
   if (row.children && row.children.length > 0) {
-    return `该部门有 ${row.children.length} 个下级部门`
+    return `${deptName}：该部门有${row.children.length}个下级部门`
   }
-  return '当前部门为最小部门'
+  return `${deptName}：当前部门为最小部门`
 }
 
 const isManagerLoading = (managerUserId?: string | null) => {
