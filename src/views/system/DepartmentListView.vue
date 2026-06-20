@@ -98,28 +98,29 @@
       >
         <el-table-column label="组织结构" min-width="400" fixed="left" show-overflow-tooltip>
           <template #default="{ row }">
-            <el-tooltip
-              :content="getChildrenTooltip(row)"
-              placement="top"
-              :show-after="300"
-            >
-              <div class="dept-tree-cell" :class="`dept-tree-cell--level-${Math.min(row.level || 1, MAX_DEPARTMENT_LEVEL)}`">
+            <div class="dept-tree-cell" :class="`dept-tree-cell--level-${Math.min(row.level || 1, MAX_DEPARTMENT_LEVEL)}`">
+              <el-tooltip
+                :content="getChildrenTooltip(row)"
+                placement="right"
+                :show-after="500"
+                :offset="10"
+              >
                 <span class="dept-node-icon">
                   <el-icon><OfficeBuilding /></el-icon>
                 </span>
-                <span class="dept-node-main">
-                  <span class="dept-node-title">
-                    <span class="dept-name">{{ row.name || '未命名部门' }}</span>
-                    <el-tag :type="getLevelTagType(row.level)" size="small" effect="plain">
-                      {{ getLevelLabel(row.level) }}
-                    </el-tag>
-                  </span>
-                  <span v-if="row.parentName" class="dept-node-meta">
-                    <span>上级：{{ row.parentName }}</span>
-                  </span>
+              </el-tooltip>
+              <span class="dept-node-main">
+                <span class="dept-node-title">
+                  <span class="dept-name">{{ row.name || '未命名部门' }}</span>
+                  <el-tag :type="getLevelTagType(row.level)" size="small" effect="plain">
+                    {{ getLevelLabel(row.level) }}
+                  </el-tag>
                 </span>
-              </div>
-            </el-tooltip>
+                <span v-if="row.parentName" class="dept-node-meta">
+                  <span>上级：{{ row.parentName }}</span>
+                </span>
+              </span>
+            </div>
           </template>
         </el-table-column>
         <el-table-column label="人员" width="100" align="center">
