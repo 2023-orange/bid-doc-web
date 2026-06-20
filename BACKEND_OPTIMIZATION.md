@@ -4,7 +4,72 @@
 
 前端已完成部门管理界面的优化改造，需要后端增加两个统计字段的支持。
 
-## 新增字段需求
+## API 调用说明
+
+前端对接部门管理树时，请调用：
+
+```
+GET /api/v1/departments
+Authorization: Bearer {token}
+```
+
+## 响应格式
+
+响应为统一包装结构，部门树在 `data` 里：
+
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": [
+    {
+      "id": "2058217226998091777",
+      "name": "研发部",
+      "parentId": null,
+      "parentName": null,
+      "level": 1,
+      "sortOrder": 10,
+      "managerUserId": null,
+      "status": 1,
+      "remark": "负责技术研发",
+      "createdAt": "2026-05-24T00:03:20.123456Z",
+      "updatedAt": "2026-05-24T00:03:20.123456Z",
+      "hasChildren": true,
+      "memberCount": 15,      // ✅ 新增字段：部门直属启用用户数
+      "projectCount": 3,      // ✅ 新增字段：部门进行中项目数
+      "children": [
+        {
+          "id": "2058217226998091778",
+          "name": "前端组",
+          "parentId": "2058217226998091777",
+          "parentName": "研发部",
+          "level": 2,
+          "sortOrder": 1,
+          "managerUserId": "10002",
+          "status": 1,
+          "remark": null,
+          "createdAt": "2026-05-24T00:05:00.123456Z",
+          "updatedAt": "2026-05-24T00:05:00.123456Z",
+          "hasChildren": false,
+          "memberCount": 5,
+          "projectCount": 2,
+          "children": []
+        }
+      ]
+    }
+  ],
+  "timestamp": 1779552230324
+}
+```
+
+**重要说明**：
+
+- ✅ 前端直接使用后端返回的树结构渲染即可，**不需要自己按 `parentId` 组树**
+- ✅ 后端已经按照层级关系组装好树形结构
+
+---
+
+## 新增字段说明
 
 ### 1. memberCount（部门直属人数）
 
@@ -13,7 +78,7 @@
 - **默认值**：`0`
 - **计算规则**：
   - 统计 `user.dept_id = department.id` 且 `user.status = 1` 的用户数
-  - 仅统计直属该部门的用户，不包含子部门用户
+  - **仅统计直属该部门的用户，不包含子部门用户**
 
 ### 2. projectCount（进行中项目数）
 
@@ -21,56 +86,34 @@
 - **类型**：`Integer`
 - **默认值**：`0`
 - **计算规则**：
-  - 统计 `project.dept_id = department.id` 且 `project.status` 为进行中状态的项目数
-  - 具体状态值请根据项目表定义调整（如 `status = 1` 或 `status IN ('ACTIVE', 'IN_PROGRESS')`）
+  - 统计 `project.dept_id = department.id` 且 `project_status = NORMAL` 且未删除的项目数
+  - **项目状态说明**：
+    - `NORMAL`（正常）：✅ 计入统计
+    - `PAUSED`（暂停）：❌ 不计入
+    - `ARCHIVED`（归档）：❌ 不计入
+    - `CANCELLED`（取消）：❌ 不计入
+    - `DELETED`（删除）：❌ 不计入
 
 ---
 
-## API 返回格式
+## 前端展示提示文案
 
-### GET /api/departments
+建议在界面上添加说明：
 
-**响应示例**：
+> **项目数统计规则**：当前项目状态共有 NORMAL（正常）、PAUSED（暂停）、ARCHIVED（归档）、CANCELLED（取消）、DELETED（删除）五种；部门树中的进行中项目数只统计 NORMAL 且未删除的项目，其它状态不计入。
 
-```json
-[
-  {
-    "id": "1",
-    "name": "技术部",
-    "parentId": null,
-    "parentName": null,
-    "level": 1,
-    "sortOrder": 1,
-    "managerUserId": "10001",
-    "status": 1,
-    "remark": "负责技术研发",
-    "createdAt": "2024-01-01T10:00:00",
-    "updatedAt": "2024-06-15T15:30:00",
-    "hasChildren": true,
-    "memberCount": 15,     // ✅ 新增字段
-    "projectCount": 8,      // ✅ 新增字段
-    "children": [
-      {
-        "id": "2",
-        "name": "前端组",
-        "parentId": "1",
-        "parentName": "技术部",
-        "level": 2,
-        "sortOrder": 1,
-        "managerUserId": "10002",
-        "status": 1,
-        "remark": null,
-        "createdAt": "2024-01-01T10:05:00",
-        "updatedAt": "2024-06-01T09:20:00",
-        "hasChildren": false,
-        "memberCount": 5,   // ✅ 新增字段
-        "projectCount": 3,   // ✅ 新增字段
-        "children": []
-      }
-    ]
-  }
-]
+---
+
+## 前端容错处理
+
+前端已做好容错处理，即使后端未返回这两个字段，也会显示 `0`：
+
+```typescript
+memberCount: Number(item.memberCount) || 0,
+projectCount: Number(item.projectCount) || 0,
 ```
+
+因此后端可以逐步实现，不会影响前端正常展示。
 
 ---
 
@@ -101,11 +144,11 @@ SELECT
        AND u.status = 1
        AND u.deleted_at IS NULL
     ) AS member_count,
-    -- 部门进行中项目数（假设 status = 1 表示进行中）
+    -- 部门进行中项目数（project_status = 'NORMAL'）
     (SELECT COUNT(*) 
      FROM project p 
      WHERE p.dept_id = d.id 
-       AND p.status = 1
+       AND p.project_status = 'NORMAL'
        AND p.deleted_at IS NULL
     ) AS project_count
 FROM department d
@@ -137,7 +180,7 @@ ORDER BY d.level ASC, d.sort_order ASC;
         (SELECT COUNT(*) 
          FROM project p 
          WHERE p.dept_id = d.id 
-           AND p.status = 1
+           AND p.project_status = 'NORMAL'
            AND p.deleted_at IS NULL
         ) AS project_count
     FROM department d
@@ -205,7 +248,7 @@ ADD COLUMN project_count INT DEFAULT 0 COMMENT '进行中项目数';
 
 -- 创建索引以提高统计性能
 CREATE INDEX idx_user_dept_status ON user(dept_id, status);
-CREATE INDEX idx_project_dept_status ON project(dept_id, status);
+CREATE INDEX idx_project_dept_status ON project(dept_id, project_status);
 ```
 
 #### 定时更新任务（Spring Scheduled）
@@ -238,11 +281,11 @@ public class DepartmentStatsScheduler {
                     .eq(User::getStatus, 1)
             );
             
-            // 统计进行中项目数
+            // 统计进行中项目数（project_status = 'NORMAL'）
             Integer projectCount = projectMapper.selectCount(
                 new LambdaQueryWrapper<Project>()
                     .eq(Project::getDeptId, dept.getId())
-                    .eq(Project::getStatus, 1) // 根据实际状态值调整
+                    .eq(Project::getProjectStatus, "NORMAL")
             );
             
             // 更新部门统计字段
@@ -279,7 +322,7 @@ public class DepartmentStatsScheduler {
 2. **项目相关**：
    - 新增项目时
    - 修改项目部门时
-   - 修改项目状态时
+   - 修改项目状态时（NORMAL ↔ 其他状态）
    - 删除项目时
 
 ---
@@ -293,19 +336,6 @@ public class DepartmentStatsScheduler {
 
 ---
 
-## 前端兼容处理
-
-前端已做好容错处理，即使后端未返回这两个字段，也会显示 `0`：
-
-```typescript
-memberCount: Number(item.memberCount) || 0,
-projectCount: Number(item.projectCount) || 0,
-```
-
-因此后端可以逐步实现，不会影响前端正常展示。
-
----
-
 ## 测试验证
 
 ### 测试用例
@@ -314,17 +344,20 @@ projectCount: Number(item.projectCount) || 0,
 2. **有用户无项目**：应正确显示用户数，项目显示 `0`
 3. **有项目无用户**：应正确显示项目数，用户显示 `0`
 4. **禁用用户**：禁用状态的用户不计入统计
-5. **已完成项目**：非进行中状态的项目不计入统计
+5. **非 NORMAL 项目**：PAUSED/ARCHIVED/CANCELLED/DELETED 状态的项目不计入统计
 6. **子部门独立**：父部门的统计不包含子部门数据
 
 ### Postman 测试
 
 ```bash
-GET http://localhost:8080/api/departments
+GET http://localhost:8080/api/v1/departments
 Authorization: Bearer {token}
 ```
 
-**预期响应**：每个部门节点都包含 `memberCount` 和 `projectCount` 字段。
+**预期响应**：
+- 响应格式为 `{code, message, data, timestamp}` 统一包装结构
+- `data` 中每个部门节点都包含 `memberCount` 和 `projectCount` 字段
+- 树形结构已组装完成，前端无需再处理
 
 ---
 
