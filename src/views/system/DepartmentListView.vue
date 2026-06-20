@@ -96,31 +96,31 @@
         class="department-table"
         @row-click="handleRowClick"
       >
-        <el-table-column label="组织结构" min-width="400" fixed="left" show-overflow-tooltip>
+        <el-table-column label="组织结构" min-width="400" fixed="left">
           <template #default="{ row }">
-            <div class="dept-tree-cell" :class="`dept-tree-cell--level-${Math.min(row.level || 1, MAX_DEPARTMENT_LEVEL)}`">
-              <el-tooltip
-                :content="getChildrenTooltip(row)"
-                placement="right"
-                :show-after="500"
-                :offset="10"
-              >
+            <el-tooltip
+              :content="getChildrenTooltip(row)"
+              placement="top-start"
+              :show-after="500"
+              :offset="0"
+            >
+              <div class="dept-tree-cell" :class="`dept-tree-cell--level-${Math.min(row.level || 1, MAX_DEPARTMENT_LEVEL)}`">
                 <span class="dept-node-icon">
                   <el-icon><OfficeBuilding /></el-icon>
                 </span>
-              </el-tooltip>
-              <span class="dept-node-main">
-                <span class="dept-node-title">
-                  <span class="dept-name">{{ row.name || '未命名部门' }}</span>
-                  <el-tag :type="getLevelTagType(row.level)" size="small" effect="plain">
-                    {{ getLevelLabel(row.level) }}
-                  </el-tag>
+                <span class="dept-node-main">
+                  <span class="dept-node-title">
+                    <span class="dept-name">{{ row.name || '未命名部门' }}</span>
+                    <el-tag :type="getLevelTagType(row.level)" size="small" effect="plain">
+                      {{ getLevelLabel(row.level) }}
+                    </el-tag>
+                  </span>
+                  <span v-if="row.parentName" class="dept-node-meta">
+                    <span>上级：{{ row.parentName }}</span>
+                  </span>
                 </span>
-                <span v-if="row.parentName" class="dept-node-meta">
-                  <span>上级：{{ row.parentName }}</span>
-                </span>
-              </span>
-            </div>
+              </div>
+            </el-tooltip>
           </template>
         </el-table-column>
         <el-table-column label="人员" width="100" align="center">
