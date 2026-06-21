@@ -22,11 +22,17 @@
 
       <el-table :data="definitions" v-loading="loading" border stripe>
         <el-table-column prop="name" label="流程名称" min-width="220" show-overflow-tooltip />
-        <el-table-column prop="scenario" label="场景" min-width="150" />
-        <el-table-column prop="bizModule" label="业务模块" min-width="120" />
+        <el-table-column prop="scenario" label="场景" min-width="150">
+          <template #default="{ row }">{{ getMappedValue(row.scenario, scenarioMap) }}</template>
+        </el-table-column>
+        <el-table-column prop="bizModule" label="业务模块" min-width="120">
+          <template #default="{ row }">{{ getMappedValue(row.bizModule, bizModuleMap) }}</template>
+        </el-table-column>
         <el-table-column prop="bizType" label="业务类型" min-width="120" />
         <el-table-column prop="deptId" label="部门 ID" min-width="150" show-overflow-tooltip />
-        <el-table-column prop="businessCategory" label="业务分类" min-width="130" />
+        <el-table-column prop="businessCategory" label="业务分类" min-width="130">
+          <template #default="{ row }">{{ getMappedValue(row.businessCategory, bizCategoryMap) }}</template>
+        </el-table-column>
         <el-table-column prop="version" label="版本" width="90" />
         <el-table-column label="状态" width="100">
           <template #default="{ row }">
@@ -67,7 +73,7 @@
       </div>
     </el-card>
 
-    <el-dialog v-model="definitionDialog.visible" :title="definitionDialog.id ? '编辑流程定义' : '新建流程定义'" width="680px">
+    <el-dialog v-model="definitionDialog.visible" v-draggable :title="definitionDialog.id ? '编辑流程定义' : '新建流程定义'" width="680px">
       <el-form :model="definitionForm" label-position="top">
         <el-form-item label="流程名称" required>
           <el-input v-model="definitionForm.name" placeholder="如 技术方案审批流程" />
@@ -75,18 +81,22 @@
         <el-row :gutter="12">
           <el-col :span="12">
             <el-form-item label="场景" required>
-              <el-input v-model="definitionForm.scenario" placeholder="如 DOCUMENT_APPROVAL" />
+              <el-select v-model="definitionForm.scenario" placeholder="请选择场景" style="width: 100%">
+                <el-option v-for="item in scenarioOptions" :key="item.value" :label="item.label" :value="item.value" />
+              </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="业务模块" required>
-              <el-input v-model="definitionForm.bizModule" placeholder="如 DOCUMENT" />
+              <el-select v-model="definitionForm.bizModule" placeholder="请选择业务模块" style="width: 100%">
+                <el-option v-for="item in bizModuleOptions" :key="item.value" :label="item.label" :value="item.value" />
+              </el-select>
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="12">
           <el-col :span="12">
-            <el-form-item label="业务类型" required>
+            <el-form-item label="业务类型">
               <el-input v-model="definitionForm.bizType" placeholder="如 DOCUMENT" />
             </el-form-item>
           </el-col>
@@ -97,7 +107,9 @@
           </el-col>
         </el-row>
         <el-form-item label="业务分类">
-          <el-input v-model="definitionForm.businessCategory" placeholder="如 技术标" />
+          <el-select v-model="definitionForm.businessCategory" placeholder="请选择业务分类" clearable style="width: 100%">
+            <el-option v-for="item in bizCategoryOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -133,7 +145,7 @@
       </el-table>
     </el-drawer>
 
-    <el-dialog v-model="nodeDialog.visible" :title="nodeDialog.id ? '编辑流程节点' : '新增流程节点'" width="780px">
+    <el-dialog v-model="nodeDialog.visible" v-draggable :title="nodeDialog.id ? '编辑流程节点' : '新增流程节点'" width="780px">
       <el-form :model="nodeForm" label-position="top">
         <el-row :gutter="12">
           <el-col :span="12">
@@ -238,6 +250,15 @@ import type {
   WorkflowNodeReq
 } from '@/types/workflow'
 import { formatDate } from '@/utils/format'
+import {
+  bizModuleMap,
+  bizModuleOptions,
+  scenarioMap,
+  scenarioOptions,
+  bizCategoryMap,
+  bizCategoryOptions,
+  getMappedValue
+} from '@/utils/fieldMapping'
 
 const loading = ref(false)
 const definitions = ref<WorkflowDefinition[]>([])
