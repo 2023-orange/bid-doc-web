@@ -60,6 +60,39 @@
           </el-dropdown>
         </div>
       </el-header>
+
+      <!-- 标签页栏 -->
+      <div class="tabs-bar" v-if="tabsStore.tabs.length > 0">
+        <div class="tabs-container">
+          <div
+            v-for="tab in tabsStore.tabs"
+            :key="tab.key"
+            :class="['tab-item', { active: tab.key === tabsStore.activeTabKey }]"
+            @click="handleTabClick(tab)"
+            @contextmenu.prevent="handleTabContextMenu($event, tab)"
+          >
+            <span class="tab-title">{{ tab.title }}</span>
+            <el-icon
+              v-if="tab.closable"
+              class="tab-close"
+              @click.stop="handleTabClose(tab)"
+            >
+              <Close />
+            </el-icon>
+          </div>
+        </div>
+        <el-dropdown trigger="click" class="tabs-actions">
+          <el-button :icon="ArrowDown" size="small" circle />
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item @click="handleCloseOthers">关闭其他</el-dropdown-item>
+              <el-dropdown-item @click="handleCloseRight">关闭右侧</el-dropdown-item>
+              <el-dropdown-item divided @click="handleCloseAll">关闭所有</el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
+      </div>
+
       <el-main class="main-content">
         <router-view />
       </el-main>
@@ -68,17 +101,21 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, watch, onMounted } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import { ElMessageBox, ElMessage } from 'element-plus'
-import { 
-  Odometer, Folder, Setting, FolderChecked, 
-  ArrowDown 
+import {
+  Odometer, Folder, Setting, FolderChecked,
+  ArrowDown, Close
 } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
+import { useTabsStore } from '@/stores/tabs'
+import type { Tab } from '@/stores/tabs'
 
 const router = useRouter()
+const route = useRoute()
 const authStore = useAuthStore()
+const tabsStore = useTabsStore()
 
 const displayName = computed(() => {
   return authStore.user?.realName || authStore.user?.username || '用户'
@@ -88,6 +125,66 @@ const userInitials = computed(() => {
   const name = displayName.value
   return name.charAt(0).toUpperCase()
 })
+
+// 监听路由变化，自动添加标签
+watch(() => route.path, () => {
+  tabsStore.addTab(route)
+}, { immediate: true })
+
+// 标签页点击
+const handleTabClick = (tab: Tab) => {
+  if (route.path !== tab.path) {
+    router.push(tab.path)
+  }
+}
+
+// 标签页关闭
+const handleTabClose = (tab: Tab) => {
+  const targetPath = tabsStore.removeTab(tab.key)
+  if (targetPath) {
+    router.push(targetPath)
+  }
+}
+
+// 右键菜单当前标签
+let contextMenuTab: Tab | null = null
+
+const handleTabContextMenu = (event: MouseEvent, tab: Tab) => {
+  contextMenuTab = tab
+  // 这里可以显示自定义右键菜单，暂时使用下拉菜单代替
+}
+
+// 关闭其他标签
+const handleCloseOthers = () => {
+  if (!contextMenuTab && tabsStore.activeTabKey) {
+    const activeTab = tabsStore.tabs.find(t => t.key === tabsStore.activeTabKey)
+    if (activeTab) {
+      tabsStore.closeOtherTabs(activeTab.key)
+    }
+  } else if (contextMenuTab) {
+    tabsStore.closeOtherTabs(contextMenuTab.key)
+    if (route.path !== contextMenuTab.path) {
+      router.push(contextMenuTab.path)
+    }
+  }
+}
+
+// 关闭右侧标签
+const handleCloseRight = () => {
+  if (!contextMenuTab && tabsStore.activeTabKey) {
+    tabsStore.closeRightTabs(tabsStore.activeTabKey)
+  } else if (contextMenuTab) {
+    tabsStore.closeRightTabs(contextMenuTab.key)
+  }
+}
+
+// 关闭所有标签
+const handleCloseAll = () => {
+  const targetPath = tabsStore.closeAllTabs()
+  if (route.path !== targetPath) {
+    router.push(targetPath)
+  }
+}
 
 const handleCommand = (command: string) => {
   if (command === 'logout') {
@@ -112,6 +209,11 @@ const handleLogout = () => {
     }
   }).catch(() => {})
 }
+
+onMounted(() => {
+  // 初始化时添加当前路由为标签
+  tabsStore.addTab(route)
+})
 </script>
 
 <style scoped>
@@ -169,6 +271,95 @@ const handleLogout = () => {
 .logout-text {
   color: #f56c6c;
 }
+
+/* 标签页栏样式 */
+.tabs-bar {
+  display: flex;
+  align-items: center;
+  background-color: #fff;
+  border-bottom: 1px solid #e6e6e6;
+  padding: 0 12px;
+  gap: 8px;
+  height: 40px;
+  overflow: hidden;
+}
+
+.tabs-container {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.tabs-container::-webkit-scrollbar {
+  height: 3px;
+}
+
+.tabs-container::-webkit-scrollbar-thumb {
+  background: #dcdfe6;
+  border-radius: 2px;
+}
+
+.tab-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: #f5f7fa;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+  flex-shrink: 0;
+  max-width: 180px;
+  user-select: none;
+}
+
+.tab-item:hover {
+  background: #ecf5ff;
+  border-color: #c6e2ff;
+}
+
+.tab-item.active {
+  background: #409eff;
+  border-color: #409eff;
+  color: #fff;
+}
+
+.tab-title {
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tab-item.active .tab-title {
+  color: #fff;
+  font-weight: 500;
+}
+
+.tab-close {
+  font-size: 12px;
+  padding: 2px;
+  border-radius: 2px;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.tab-close:hover {
+  background: rgba(0, 0, 0, 0.1);
+}
+
+.tab-item.active .tab-close:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.tabs-actions {
+  flex-shrink: 0;
+}
+
 .main-content {
   background-color: #f0f2f5;
   padding: 20px;

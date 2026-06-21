@@ -39,6 +39,12 @@
           <div class="form-header">
             <h2>欢迎登录</h2>
             <p>请使用你的账号进入文档管理系统</p>
+            <LoginMascot
+              :mouse-x="mouseX"
+              :mouse-y="mouseY"
+              :is-username-focused="isUsernameFocused"
+              :is-password-focused="isPasswordFocused"
+            />
           </div>
 
           <el-form
@@ -54,6 +60,8 @@
                 v-model="loginForm.username"
                 placeholder="请输入账号"
                 prefix-icon="User"
+                @focus="isUsernameFocused = true"
+                @blur="isUsernameFocused = false"
               />
             </el-form-item>
             <el-form-item label="密码" prop="password">
@@ -63,6 +71,8 @@
                 placeholder="请输入密码"
                 show-password
                 prefix-icon="Lock"
+                @focus="isPasswordFocused = true"
+                @blur="isPasswordFocused = false"
               />
             </el-form-item>
             
@@ -95,6 +105,7 @@ import { ElMessage } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import { FolderChecked, CircleCheck, Files, Monitor } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
+import LoginMascot from '@/components/LoginMascot.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -102,6 +113,22 @@ const authStore = useAuthStore()
 
 const formRef = ref<FormInstance>()
 const loading = ref(false)
+
+// 鼠标追踪
+const mouseX = ref(0)
+const mouseY = ref(0)
+const isUsernameFocused = ref(false)
+const isPasswordFocused = ref(false)
+
+const handleMouseMove = (e: MouseEvent) => {
+  mouseX.value = e.clientX
+  mouseY.value = e.clientY
+}
+
+// 添加鼠标移动监听
+if (typeof window !== 'undefined') {
+  window.addEventListener('mousemove', handleMouseMove)
+}
 
 const loginForm = reactive({
   username: '',
@@ -261,6 +288,7 @@ const handleLogin = async () => {
 
 .form-header {
   margin-bottom: 40px;
+  position: relative;
 }
 
 .form-header h2 {
@@ -273,6 +301,12 @@ const handleLogin = async () => {
 .form-header p {
   color: #64748b;
   font-size: 15px;
+}
+
+.form-header .login-mascot {
+  position: absolute;
+  top: -20px;
+  right: -20px;
 }
 
 .submit-btn {
