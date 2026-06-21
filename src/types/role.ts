@@ -1,6 +1,16 @@
 export type RoleCode = 'SUPER_ADMIN' | 'FOLDER_ADMIN' | 'DEPT_MANAGER' | 'EMPLOYEE'
 
 /**
+ * 角色信息
+ */
+export interface RoleInfo {
+  code: RoleCode
+  name: string
+  description: string
+  userCount: number
+}
+
+/**
  * 角色分配请求
  */
 export interface RoleAssignReq {

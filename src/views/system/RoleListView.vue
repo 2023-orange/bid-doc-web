@@ -7,21 +7,18 @@
             <el-icon><Key /></el-icon>
             <span>角色管理</span>
           </div>
+          <div class="page-actions">
+            <el-button :icon="Refresh" :loading="loading" @click="fetchRoles">刷新</el-button>
+          </div>
         </div>
       </template>
-
-      <el-alert type="info" :closable="false" style="margin-bottom: 16px">
-        <template #title>
-          <span>注意：当前展示系统预定义角色，完整的角色管理功能需要后端实现 <code>GET /api/v1/roles</code> 接口</span>
-        </template>
-      </el-alert>
 
       <el-row :gutter="16">
         <el-col v-for="role in roles" :key="role.code" :xs="24" :sm="12" :md="12" :lg="6">
           <el-card shadow="hover" class="role-card-item">
             <div class="role-icon">
-              <el-icon :size="32" :color="role.color">
-                <component :is="role.icon" />
+              <el-icon :size="32" :color="getRoleColor(role.code)">
+                <component :is="getRoleIcon(role.code)" />
               </el-icon>
             </div>
             <h3 class="role-name">{{ role.name }}</h3>
@@ -43,10 +40,18 @@
     <el-dialog v-model="userDialogVisible" :title="`${currentRole?.name} - 用户列表`" width="800px">
       <el-table v-loading="userLoading" :data="roleUsers" border stripe>
         <el-table-column type="index" label="序号" width="60" />
-        <el-table-column prop="id" label="用户ID" width="180" show-overflow-tooltip />
         <el-table-column prop="username" label="用户名" min-width="120" />
         <el-table-column prop="realName" label="真实姓名" min-width="120" />
+        <el-table-column prop="mobile" label="手机号" min-width="130" />
         <el-table-column prop="deptName" label="部门" min-width="150" show-overflow-tooltip />
+        <el-table-column label="状态" width="100">
+          <template #default="{ row }">
+            <span class="status-badge" :class="row.status ? 'status-enabled' : 'status-disabled'">
+              <span class="status-dot"></span>
+              {{ row.status ? '启用' : '禁用' }}
+            </span>
+          </template>
+        </el-table-column>
       </el-table>
       <div v-if="roleUsers.length === 0" class="empty-tip">
         暂无用户分配此角色
@@ -57,75 +62,55 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { Avatar, Key, Medal, Setting, User, View } from '@element-plus/icons-vue'
-import { getRoleUsersApi } from '@/api/role'
-import { getUserOptionsApi } from '@/api/user'
+import { Avatar, Key, Medal, Refresh, Setting, User, View } from '@element-plus/icons-vue'
+import { getRolesApi, getRoleUsersApi } from '@/api/role'
+import { getUsersApi } from '@/api/user'
+import type { RoleInfo } from '@/types/role'
+import type { User as UserType } from '@/types/user'
 
-interface RoleInfo {
-  code: string
-  name: string
-  description: string
-  color: string
-  icon: any
-  userCount: number
-}
-
-const roles = ref<RoleInfo[]>([
-  {
-    code: 'SUPER_ADMIN',
-    name: '超级管理员',
-    description: '拥有系统最高权限，可管理所有功能和数据',
-    color: '#f5222d',
-    icon: Setting,
-    userCount: 0
-  },
-  {
-    code: 'FOLDER_ADMIN',
-    name: '文件夹管理员',
-    description: '可被设置为特定文件夹的管理员，管理文件夹权限',
-    color: '#fa8c16',
-    icon: Medal,
-    userCount: 0
-  },
-  {
-    code: 'DEPT_MANAGER',
-    name: '部门经理',
-    description: '管理本部门的项目和人员，审批部门相关事务',
-    color: '#1890ff',
-    icon: User,
-    userCount: 0
-  },
-  {
-    code: 'EMPLOYEE',
-    name: '普通员工',
-    description: '系统基础角色，可访问基本功能和被授权的资源',
-    color: '#52c41a',
-    icon: Avatar,
-    userCount: 0
-  }
-])
-
+const loading = ref(false)
+const roles = ref<RoleInfo[]>([])
 const userDialogVisible = ref(false)
 const userLoading = ref(false)
 const currentRole = ref<RoleInfo | null>(null)
-const roleUsers = ref<any[]>([])
-const allUsers = ref<any[]>([])
+const roleUsers = ref<UserType[]>([])
+const allUsers = ref<UserType[]>([])
 
-const fetchRoleUserCounts = async () => {
+const getRoleIcon = (code: string) => {
+  const map: Record<string, any> = {
+    SUPER_ADMIN: Setting,
+    FOLDER_ADMIN: Medal,
+    DEPT_MANAGER: User,
+    EMPLOYEE: Avatar
+  }
+  return map[code] || User
+}
+
+const getRoleColor = (code: string) => {
+  const map: Record<string, string> = {
+    SUPER_ADMIN: '#f5222d',
+    FOLDER_ADMIN: '#fa8c16',
+    DEPT_MANAGER: '#1890ff',
+    EMPLOYEE: '#52c41a'
+  }
+  return map[code] || '#1890ff'
+}
+
+const fetchRoles = async () => {
+  loading.value = true
   try {
-    // 获取所有用户
-    const result = await getUserOptionsApi({ size: 1000 })
-    allUsers.value = result
+    roles.value = await getRolesApi()
+  } catch (error) {
+    console.error(error)
+  } finally {
+    loading.value = false
+  }
+}
 
-    // 统计每个角色的用户数量
-    for (const role of roles.value) {
-      try {
-        const userIds = await getRoleUsersApi(role.code)
-        role.userCount = userIds.length
-      } catch (error) {
-        role.userCount = 0
-      }
-    }
+const fetchAllUsers = async () => {
+  try {
+    const result = await getUsersApi({ page: 1, size: 1000 })
+    allUsers.value = result.list || result.records || []
   } catch (error) {
     console.error(error)
   }
@@ -137,6 +122,9 @@ const viewRoleUsers = async (role: RoleInfo) => {
   userLoading.value = true
   try {
     const userIds = await getRoleUsersApi(role.code)
+    if (allUsers.value.length === 0) {
+      await fetchAllUsers()
+    }
     roleUsers.value = allUsers.value.filter(u => userIds.includes(u.id))
   } catch (error) {
     console.error(error)
@@ -146,7 +134,7 @@ const viewRoleUsers = async (role: RoleInfo) => {
   }
 }
 
-onMounted(fetchRoleUserCounts)
+onMounted(fetchRoles)
 </script>
 
 <style scoped>
@@ -172,6 +160,12 @@ onMounted(fetchRoleUserCounts)
   color: var(--bd-color-ink);
   font-size: 16px;
   font-weight: 800;
+}
+
+.page-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .role-card-item {
@@ -220,5 +214,39 @@ onMounted(fetchRoleUserCounts)
   padding: 40px;
   text-align: center;
   color: var(--bd-color-text-secondary);
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.status-enabled {
+  background: rgba(82, 196, 26, 0.1);
+  color: #52c41a;
+}
+
+.status-enabled .status-dot {
+  background: #52c41a;
+}
+
+.status-disabled {
+  background: rgba(0, 0, 0, 0.06);
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.status-disabled .status-dot {
+  background: rgba(0, 0, 0, 0.25);
 }
 </style>

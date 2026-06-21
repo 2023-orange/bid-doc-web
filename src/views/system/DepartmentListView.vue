@@ -692,7 +692,7 @@ const searchManagerUsers = async (keyword = '') => {
     const data = await getUsersApi({
       keyword: keyword.trim() || undefined,
       deptId: getManagerSearchDeptId(),
-      status: 1,
+      status: true,
       page: 1,
       size: 20
     })

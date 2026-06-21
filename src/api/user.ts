@@ -1,5 +1,5 @@
 import request from './request'
-import type { User, UserOption, UserStatusUpdateReq } from '@/types/user'
+import type { User, UserOption, UserStatusUpdateReq, UserCreateReq, UserUpdateReq, UserPasswordResetReq, UserIdResp } from '@/types/user'
 import type { PageResponse } from '@/types/api'
 
 /**
@@ -37,7 +37,29 @@ export const getUsersApi = (params: {
   size: number
   keyword?: string
   deptId?: string
-  status?: number
+  status?: boolean
+  roleCode?: string
 }): Promise<PageResponse<User>> => {
   return request.get('/v1/users', { params })
+}
+
+/**
+ * 创建用户
+ */
+export const createUserApi = (data: UserCreateReq): Promise<UserIdResp> => {
+  return request.post('/v1/users', data)
+}
+
+/**
+ * 更新用户
+ */
+export const updateUserApi = (id: string, data: UserUpdateReq): Promise<void> => {
+  return request.put(`/v1/users/${id}`, data)
+}
+
+/**
+ * 重置用户密码
+ */
+export const resetUserPasswordApi = (id: string, data: UserPasswordResetReq): Promise<void> => {
+  return request.patch(`/v1/users/${id}/password`, data)
 }

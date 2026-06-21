@@ -11,6 +11,15 @@ export interface Project {
   folderId?: string
   createdAt?: string
   updatedAt?: string
+  ownerUserName?: string
+  ownerDeptName?: string
+  memberCount?: number
+  documentCount?: number
+  checklistProgress?: {
+    total: number
+    completed: number
+    percentage: number
+  }
 }
 
 export interface ProjectCreateReq {

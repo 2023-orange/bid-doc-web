@@ -1,5 +1,12 @@
 import request from './request'
-import type { RoleAssignReq, UserRole } from '@/types/role'
+import type { RoleAssignReq, UserRole, RoleInfo } from '@/types/role'
+
+/**
+ * 查询所有角色列表
+ */
+export const getRolesApi = (): Promise<RoleInfo[]> => {
+  return request.get('/v1/roles')
+}
 
 /**
  * 为用户分配角色

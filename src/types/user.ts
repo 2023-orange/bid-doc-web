@@ -9,8 +9,10 @@ export interface User {
   deptId: string
   deptName?: string
   jobLevel: number
-  status: number
+  status: boolean
   roleCodes?: RoleCode[]
+  createdAt?: string
+  updatedAt?: string
 }
 
 /**
@@ -23,6 +25,48 @@ export interface UserOption {
   deptId: string
   deptName: string
   status: number
+}
+
+/**
+ * 用户创建请求
+ */
+export interface UserCreateReq {
+  username: string
+  password: string
+  realName: string
+  mobile: string
+  email: string
+  deptId: string
+  roleCodes: string[]
+  jobLevel?: number
+}
+
+/**
+ * 用户更新请求
+ */
+export interface UserUpdateReq {
+  username?: string
+  password?: string
+  realName?: string
+  mobile?: string
+  email?: string
+  deptId?: string
+  roleCodes?: string[]
+  jobLevel?: number
+}
+
+/**
+ * 用户密码重置请求
+ */
+export interface UserPasswordResetReq {
+  newPassword: string
+}
+
+/**
+ * 用户ID响应
+ */
+export interface UserIdResp {
+  id: string
 }
 
 /**
