@@ -1,83 +1,163 @@
 <template>
   <el-container class="layout-container">
-    <el-aside width="240px" class="aside-menu">
+    <!-- 优化后的侧边栏 -->
+    <el-aside :width="isCollapsed ? '64px' : '240px'" class="aside-menu">
+      <!-- Logo区域 -->
       <div class="aside-header">
-        <el-icon :size="24" color="#fff"><FolderChecked /></el-icon>
-        <span class="system-title">BID-DOC</span>
+        <transition name="logo-fade">
+          <el-icon v-if="!isCollapsed" :size="28" class="logo-icon">
+            <FolderChecked />
+          </el-icon>
+        </transition>
+        <transition name="title-fade">
+          <span v-if="!isCollapsed" class="system-title">BID-DOC</span>
+        </transition>
       </div>
-      <el-menu
-        router
-        :default-active="$route.path"
-        class="el-menu-vertical"
-        background-color="#304156"
-        text-color="#bfcbd9"
-        active-text-color="#409EFF"
-      >
-        <el-menu-item index="/dashboard">
-          <el-icon><Odometer /></el-icon>
-          <span>仪表盘</span>
-        </el-menu-item>
-        <el-menu-item index="/folders">
-          <el-icon><Folder /></el-icon>
-          <span>文档管理</span>
-        </el-menu-item>
-        <el-sub-menu index="/documents">
-          <template #title>
-            <el-icon><Document /></el-icon>
-            <span>文档中心</span>
-          </template>
-          <el-menu-item index="/documents">文档列表</el-menu-item>
-          <el-menu-item index="/documents/stats">文档统计</el-menu-item>
-        </el-sub-menu>
-        <el-menu-item index="/projects">
-          <el-icon><Briefcase /></el-icon>
-          <span>项目管理</span>
-        </el-menu-item>
-        <el-menu-item index="/approvals">
-          <el-icon><CircleCheck /></el-icon>
-          <span>审批任务</span>
-        </el-menu-item>
-        <el-menu-item index="/notifications">
-          <el-icon><Bell /></el-icon>
-          <span>通知中心</span>
-        </el-menu-item>
-        <el-sub-menu index="/system">
-          <template #title>
-            <el-icon><Setting /></el-icon>
-            <span>系统管理</span>
-          </template>
-          <el-menu-item index="/system/departments">部门管理</el-menu-item>
-          <el-menu-item index="/system/users">用户管理</el-menu-item>
-          <el-menu-item index="/system/roles">角色管理</el-menu-item>
-          <el-menu-item index="/system/tags">标签管理</el-menu-item>
-          <el-menu-item index="/system/audit">审计日志</el-menu-item>
-          <el-menu-item index="/system/checklist-templates">清单模板</el-menu-item>
-          <el-menu-item index="/system/workflow-definitions">流程定义</el-menu-item>
-        </el-sub-menu>
-      </el-menu>
+
+      <!-- 菜单导航 -->
+      <el-scrollbar class="menu-scrollbar">
+        <el-menu
+          router
+          :default-active="$route.path"
+          :collapse="isCollapsed"
+          :collapse-transition="false"
+          class="main-menu"
+        >
+          <!-- 核心功能区 -->
+          <div class="menu-section">
+            <div v-if="!isCollapsed" class="section-title">核心功能</div>
+            <el-menu-item index="/dashboard">
+              <el-icon><HomeFilled /></el-icon>
+              <template #title>仪表盘</template>
+            </el-menu-item>
+
+            <el-menu-item index="/folders">
+              <el-icon><FolderOpened /></el-icon>
+              <template #title>文档管理</template>
+            </el-menu-item>
+
+            <el-sub-menu index="documents">
+              <template #title>
+                <el-icon><DocumentCopy /></el-icon>
+                <span>文档中心</span>
+              </template>
+              <el-menu-item index="/documents">文档库</el-menu-item>
+              <el-menu-item index="/documents/my">我的文档</el-menu-item>
+              <el-menu-item index="/documents/shared">共享文档</el-menu-item>
+            </el-sub-menu>
+
+            <el-menu-item index="/projects">
+              <el-icon><Briefcase /></el-icon>
+              <template #title>项目管理</template>
+            </el-menu-item>
+
+            <el-menu-item index="/approvals">
+              <el-icon><CircleCheck /></el-icon>
+              <template #title>审批任务</template>
+            </el-menu-item>
+
+            <el-menu-item index="/notifications">
+              <el-icon><Bell /></el-icon>
+              <template #title>通知中心</template>
+            </el-menu-item>
+          </div>
+
+          <!-- 系统管理区 -->
+          <div class="menu-section">
+            <div v-if="!isCollapsed" class="section-title">系统管理</div>
+
+            <el-sub-menu index="system">
+              <template #title>
+                <el-icon><Setting /></el-icon>
+                <span>系统管理</span>
+              </template>
+              <el-menu-item index="/system/departments">
+                <el-icon><OfficeBuilding /></el-icon>
+                <span>部门管理</span>
+              </el-menu-item>
+              <el-menu-item index="/system/users">
+                <el-icon><User /></el-icon>
+                <span>用户管理</span>
+              </el-menu-item>
+              <el-menu-item index="/system/roles">
+                <el-icon><UserFilled /></el-icon>
+                <span>角色管理</span>
+              </el-menu-item>
+              <el-menu-item index="/system/tags">
+                <el-icon><PriceTag /></el-icon>
+                <span>标签管理</span>
+              </el-menu-item>
+              <el-menu-item index="/system/audit">
+                <el-icon><View /></el-icon>
+                <span>审计日志</span>
+              </el-menu-item>
+              <el-menu-item index="/system/checklist-templates">
+                <el-icon><List /></el-icon>
+                <span>清单模板</span>
+              </el-menu-item>
+              <el-menu-item index="/system/workflows">
+                <el-icon><Connection /></el-icon>
+                <span>流程定义</span>
+              </el-menu-item>
+            </el-sub-menu>
+          </div>
+        </el-menu>
+      </el-scrollbar>
+
+      <!-- 折叠按钮 -->
+      <div class="collapse-trigger" @click="toggleCollapse">
+        <el-icon>
+          <DArrowLeft v-if="!isCollapsed" />
+          <DArrowRight v-else />
+        </el-icon>
+      </div>
     </el-aside>
-    <el-container>
+
+    <el-container class="main-container">
+      <!-- 顶部栏 -->
       <el-header class="header-section">
         <div class="header-left">
           <el-breadcrumb separator="/">
             <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
-            <el-breadcrumb-item>{{ $route.meta.title }}</el-breadcrumb-item>
+            <el-breadcrumb-item>{{ currentPageTitle }}</el-breadcrumb-item>
           </el-breadcrumb>
         </div>
         <div class="header-right">
+          <!-- 全局搜索 -->
+          <el-tooltip content="全局搜索 (Ctrl+K)" placement="bottom">
+            <el-button :icon="Search" circle class="icon-button" />
+          </el-tooltip>
+
+          <!-- 通知 -->
+          <el-badge :value="3" :max="99" class="notification-badge">
+            <el-button :icon="Bell" circle class="icon-button" />
+          </el-badge>
+
+          <!-- 用户下拉 -->
           <el-dropdown trigger="click" @command="handleCommand">
             <div class="user-profile">
-              <el-avatar :size="32" class="user-avatar">
-                {{ userInitials }}
+              <el-avatar :size="36" class="user-avatar">
+                <el-icon><User /></el-icon>
               </el-avatar>
-              <span class="username">{{ displayName }}</span>
-              <el-icon class="el-icon--right"><arrow-down /></el-icon>
+              <div v-if="!isCollapsed" class="user-info">
+                <span class="username">{{ displayName }}</span>
+                <span class="user-role">{{ userRole }}</span>
+              </div>
+              <el-icon class="dropdown-icon"><ArrowDown /></el-icon>
             </div>
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item command="profile">个人信息</el-dropdown-item>
-                <el-dropdown-item command="logout" divided>
-                  <span class="logout-text">退出登录</span>
+                <el-dropdown-item command="profile">
+                  <el-icon><User /></el-icon>
+                  个人中心
+                </el-dropdown-item>
+                <el-dropdown-item command="settings">
+                  <el-icon><Setting /></el-icon>
+                  系统设置
+                </el-dropdown-item>
+                <el-dropdown-item divided command="logout">
+                  <el-icon style="color: #f56c6c"><SwitchButton /></el-icon>
+                  <span style="color: #f56c6c">退出登录</span>
                 </el-dropdown-item>
               </el-dropdown-menu>
             </template>
@@ -93,7 +173,6 @@
             :key="tab.key"
             :class="['tab-item', { active: tab.key === tabsStore.activeTabKey }]"
             @click="handleTabClick(tab)"
-            @contextmenu.prevent="handleTabContextMenu($event, tab)"
           >
             <span class="tab-title">{{ tab.title }}</span>
             <el-icon
@@ -106,32 +185,47 @@
           </div>
         </div>
         <el-dropdown trigger="click" class="tabs-actions">
-          <el-button :icon="ArrowDown" size="small" circle />
+          <el-button :icon="MoreFilled" size="small" circle />
           <template #dropdown>
             <el-dropdown-menu>
-              <el-dropdown-item @click="handleCloseOthers">关闭其他</el-dropdown-item>
-              <el-dropdown-item @click="handleCloseRight">关闭右侧</el-dropdown-item>
-              <el-dropdown-item divided @click="handleCloseAll">关闭所有</el-dropdown-item>
+              <el-dropdown-item @click="handleCloseOthers">
+                <el-icon><Close /></el-icon>
+                关闭其他
+              </el-dropdown-item>
+              <el-dropdown-item @click="handleCloseRight">
+                <el-icon><DArrowRight /></el-icon>
+                关闭右侧
+              </el-dropdown-item>
+              <el-dropdown-item divided @click="handleCloseAll">
+                <el-icon><CircleClose /></el-icon>
+                关闭所有
+              </el-dropdown-item>
             </el-dropdown-menu>
           </template>
         </el-dropdown>
       </div>
 
+      <!-- 主内容区 -->
       <el-main class="main-content">
-        <router-view />
+        <router-view v-slot="{ Component }">
+          <transition name="fade-slide" mode="out-in">
+            <component :is="Component" />
+          </transition>
+        </router-view>
       </el-main>
     </el-container>
   </el-container>
 </template>
 
 <script setup lang="ts">
-import { computed, watch, onMounted } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessageBox, ElMessage } from 'element-plus'
 import {
-  Odometer, Folder, Setting, FolderChecked,
-  ArrowDown, Close, Document, Briefcase,
-  CircleCheck, Bell
+  HomeFilled, FolderOpened, DocumentCopy, Briefcase, CircleCheck, Bell,
+  Setting, OfficeBuilding, User, UserFilled, PriceTag, View, List,
+  Connection, FolderChecked, DArrowLeft, DArrowRight, Search, ArrowDown,
+  SwitchButton, Close, MoreFilled, CircleClose
 } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
 import { useTabsStore } from '@/stores/tabs'
@@ -142,14 +236,27 @@ const route = useRoute()
 const authStore = useAuthStore()
 const tabsStore = useTabsStore()
 
+const isCollapsed = ref(false)
+
 const displayName = computed(() => {
   return authStore.user?.realName || authStore.user?.username || '用户'
 })
 
-const userInitials = computed(() => {
-  const name = displayName.value
-  return name.charAt(0).toUpperCase()
+const userRole = computed(() => {
+  const roles = authStore.user?.roleCodes || []
+  if (roles.includes('SUPER_ADMIN')) return '系统管理员'
+  if (roles.includes('DEPT_MANAGER')) return '部门经理'
+  if (roles.includes('FOLDER_ADMIN')) return '文件夹管理员'
+  return '普通员工'
 })
+
+const currentPageTitle = computed(() => {
+  return (route.meta.title as string) || '页面'
+})
+
+const toggleCollapse = () => {
+  isCollapsed.value = !isCollapsed.value
+}
 
 // 监听路由变化，自动添加标签
 watch(() => route.path, () => {
@@ -171,35 +278,20 @@ const handleTabClose = (tab: Tab) => {
   }
 }
 
-// 右键菜单当前标签
-let contextMenuTab: Tab | null = null
-
-const handleTabContextMenu = (_event: MouseEvent, tab: Tab) => {
-  contextMenuTab = tab
-  // 这里可以显示自定义右键菜单，暂时使用下拉菜单代替
-}
-
 // 关闭其他标签
 const handleCloseOthers = () => {
-  if (!contextMenuTab && tabsStore.activeTabKey) {
+  if (tabsStore.activeTabKey) {
     const activeTab = tabsStore.tabs.find(t => t.key === tabsStore.activeTabKey)
     if (activeTab) {
       tabsStore.closeOtherTabs(activeTab.key)
-    }
-  } else if (contextMenuTab) {
-    tabsStore.closeOtherTabs(contextMenuTab.key)
-    if (route.path !== contextMenuTab.path) {
-      router.push(contextMenuTab.path)
     }
   }
 }
 
 // 关闭右侧标签
 const handleCloseRight = () => {
-  if (!contextMenuTab && tabsStore.activeTabKey) {
+  if (tabsStore.activeTabKey) {
     tabsStore.closeRightTabs(tabsStore.activeTabKey)
-  } else if (contextMenuTab) {
-    tabsStore.closeRightTabs(contextMenuTab.key)
   }
 }
 
@@ -216,11 +308,13 @@ const handleCommand = (command: string) => {
     handleLogout()
   } else if (command === 'profile') {
     ElMessage.info('功能开发中...')
+  } else if (command === 'settings') {
+    ElMessage.info('功能开发中...')
   }
 }
 
 const handleLogout = () => {
-  ElMessageBox.confirm('确定要退出系统吗？', '提示', {
+  ElMessageBox.confirm('确定要退出系统吗？', '退出确认', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
@@ -234,107 +328,271 @@ const handleLogout = () => {
     }
   }).catch(() => {})
 }
-
-onMounted(() => {
-  // 初始化时添加当前路由为标签
-  tabsStore.addTab(route)
-})
 </script>
 
 <style scoped>
 .layout-container {
   height: 100vh;
+  background: #f0f2f5;
 }
+
+/* ==================== 侧边栏样式 ==================== */
 .aside-menu {
-  background-color: #304156;
-  transition: width 0.3s;
-  box-shadow: 2px 0 6px rgba(0,21,41,.35);
-  z-index: 10;
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+  transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.15);
+  position: relative;
+  display: flex;
+  flex-direction: column;
 }
+
 .aside-header {
-  height: 60px;
+  height: 64px;
   display: flex;
   align-items: center;
+  justify-content: center;
   padding: 0 20px;
-  background-color: #2b2f3a;
-  color: #fff;
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   gap: 12px;
+  flex-shrink: 0;
 }
+
+.logo-icon {
+  color: #60a5fa;
+  filter: drop-shadow(0 0 8px rgba(96, 165, 250, 0.4));
+}
+
 .system-title {
   font-size: 20px;
   font-weight: 700;
-  letter-spacing: 1px;
+  letter-spacing: 2px;
+  background: linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
+
+.menu-scrollbar {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.main-menu {
+  border-right: none;
+  background: transparent;
+  padding: 12px 8px;
+}
+
+.menu-section {
+  margin-bottom: 24px;
+}
+
+.section-title {
+  padding: 8px 16px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.45);
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.main-menu :deep(.el-menu-item),
+.main-menu :deep(.el-sub-menu__title) {
+  height: 44px;
+  line-height: 44px;
+  margin: 2px 0;
+  border-radius: 8px;
+  color: rgba(255, 255, 255, 0.85);
+  transition: all 0.3s;
+}
+
+.main-menu :deep(.el-menu-item:hover),
+.main-menu :deep(.el-sub-menu__title:hover) {
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #fff;
+}
+
+.main-menu :deep(.el-menu-item.is-active) {
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.9) 0%, rgba(37, 99, 235, 0.9) 100%) !important;
+  color: #fff;
+  font-weight: 500;
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+}
+
+.main-menu :deep(.el-sub-menu.is-opened > .el-sub-menu__title) {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.main-menu :deep(.el-menu-item .el-icon),
+.main-menu :deep(.el-sub-menu__title .el-icon) {
+  font-size: 18px;
+  margin-right: 12px;
+  color: rgba(255, 255, 255, 0.7);
+  transition: all 0.3s;
+}
+
+.main-menu :deep(.el-menu-item:hover .el-icon),
+.main-menu :deep(.el-sub-menu__title:hover .el-icon) {
+  color: #fff;
+  transform: scale(1.1);
+}
+
+.main-menu :deep(.el-menu-item.is-active .el-icon) {
+  color: #fff;
+}
+
+.main-menu :deep(.el-sub-menu .el-menu-item) {
+  padding-left: 48px !important;
+  min-width: unset;
+}
+
+.collapse-trigger {
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  transition: all 0.3s;
+  flex-shrink: 0;
+}
+
+.collapse-trigger:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+/* ==================== 主容器样式 ==================== */
+.main-container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
 .header-section {
-  background-color: #fff;
-  border-bottom: 1px solid #e6e6e6;
+  background: #fff;
+  border-bottom: 1px solid #e5e7eb;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 20px;
-  height: 60px;
+  padding: 0 24px;
+  height: 64px;
+  flex-shrink: 0;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
 }
+
+.header-left {
+  flex: 1;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.icon-button {
+  color: #6b7280;
+  border: none;
+  background: transparent;
+}
+
+.icon-button:hover {
+  color: #3b82f6;
+  background: #f3f4f6;
+}
+
+.notification-badge {
+  line-height: 1;
+}
+
 .user-profile {
   display: flex;
   align-items: center;
+  gap: 12px;
   cursor: pointer;
-  padding: 0 8px;
-  height: 100%;
-  transition: background 0.3s;
-}
-.user-profile:hover {
-  background-color: #f6f6f6;
-}
-.user-avatar {
-  background-color: #409EFF;
-  margin-right: 8px;
-}
-.username {
-  font-size: 14px;
-  color: #606266;
-}
-.logout-text {
-  color: #f56c6c;
+  padding: 8px 12px;
+  border-radius: 8px;
+  transition: all 0.3s;
 }
 
-/* 标签页栏样式 */
+.user-profile:hover {
+  background: #f3f4f6;
+}
+
+.user-avatar {
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  font-size: 16px;
+}
+
+.user-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.3;
+}
+
+.username {
+  font-size: 14px;
+  font-weight: 500;
+  color: #1f2937;
+}
+
+.user-role {
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+.dropdown-icon {
+  color: #9ca3af;
+  font-size: 14px;
+  transition: transform 0.3s;
+}
+
+/* ==================== 标签页样式 ==================== */
 .tabs-bar {
   display: flex;
   align-items: center;
-  background-color: #fff;
-  border-bottom: 1px solid #e6e6e6;
-  padding: 0 12px;
-  gap: 8px;
-  height: 40px;
-  overflow: hidden;
+  background: #fff;
+  border-bottom: 1px solid #e5e7eb;
+  padding: 0 16px;
+  gap: 12px;
+  height: 44px;
+  flex-shrink: 0;
 }
 
 .tabs-container {
   flex: 1;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   overflow-x: auto;
   overflow-y: hidden;
 }
 
 .tabs-container::-webkit-scrollbar {
-  height: 3px;
+  height: 4px;
 }
 
 .tabs-container::-webkit-scrollbar-thumb {
-  background: #dcdfe6;
+  background: #d1d5db;
   border-radius: 2px;
 }
 
 .tab-item {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  background: #f5f7fa;
-  border: 1px solid transparent;
-  border-radius: 4px;
+  gap: 8px;
+  padding: 6px 14px;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
   cursor: pointer;
   transition: all 0.2s;
   flex-shrink: 0;
@@ -343,14 +601,15 @@ onMounted(() => {
 }
 
 .tab-item:hover {
-  background: #ecf5ff;
-  border-color: #c6e2ff;
+  background: #eff6ff;
+  border-color: #bfdbfe;
 }
 
 .tab-item.active {
-  background: #409eff;
-  border-color: #409eff;
+  background: #3b82f6;
+  border-color: #3b82f6;
   color: #fff;
+  box-shadow: 0 2px 6px rgba(59, 130, 246, 0.25);
 }
 
 .tab-title {
@@ -358,6 +617,7 @@ onMounted(() => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  font-weight: 450;
 }
 
 .tab-item.active .tab-title {
@@ -368,13 +628,13 @@ onMounted(() => {
 .tab-close {
   font-size: 12px;
   padding: 2px;
-  border-radius: 2px;
+  border-radius: 4px;
   transition: all 0.2s;
   flex-shrink: 0;
 }
 
 .tab-close:hover {
-  background: rgba(0, 0, 0, 0.1);
+  background: rgba(0, 0, 0, 0.08);
 }
 
 .tab-item.active .tab-close:hover {
@@ -385,11 +645,42 @@ onMounted(() => {
   flex-shrink: 0;
 }
 
+/* ==================== 主内容区样式 ==================== */
 .main-content {
-  background-color: #f0f2f5;
+  flex: 1;
+  background: #f9fafb;
   padding: 20px;
+  overflow-y: auto;
 }
-.el-menu {
-  border-right: none;
+
+/* ==================== 动画效果 ==================== */
+.logo-fade-enter-active,
+.logo-fade-leave-active,
+.title-fade-enter-active,
+.title-fade-leave-active {
+  transition: all 0.3s;
+}
+
+.logo-fade-enter-from,
+.logo-fade-leave-to,
+.title-fade-enter-from,
+.title-fade-leave-to {
+  opacity: 0;
+  transform: scale(0.9);
+}
+
+.fade-slide-enter-active,
+.fade-slide-leave-active {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.fade-slide-enter-from {
+  opacity: 0;
+  transform: translateX(10px);
+}
+
+.fade-slide-leave-to {
+  opacity: 0;
+  transform: translateX(-10px);
 }
 </style>
