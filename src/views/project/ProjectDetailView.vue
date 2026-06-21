@@ -7,7 +7,7 @@
           <el-button :icon="ArrowLeft" text @click="router.push('/projects')" />
           <h2>{{ workbench?.summary.projectName || '项目工作台' }}</h2>
           <el-tag v-if="workbench?.summary.projectStatus" :type="getStatusType(workbench.summary.projectStatus)" effect="plain">
-            {{ workbench.summary.projectStatus }}
+            {{ getMappedValue(workbench.summary.projectStatus, projectStatusMap) }}
           </el-tag>
           <el-tag v-if="workbench?.summary.readOnly" type="info" effect="plain">只读</el-tag>
         </div>
@@ -20,7 +20,7 @@
         </div>
         <div class="stat-card">
           <div class="stat-label">项目阶段</div>
-          <div class="stat-value">{{ workbench.summary.projectStage }}</div>
+          <div class="stat-value">{{ getMappedValue(workbench.summary.projectStage, projectStageMap) }}</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">投标截止</div>
@@ -112,9 +112,9 @@
             <el-descriptions-item label="项目编号">{{ workbench.basicInfo.projectNo }}</el-descriptions-item>
             <el-descriptions-item label="项目名称">{{ workbench.basicInfo.projectName }}</el-descriptions-item>
             <el-descriptions-item label="招标单位">{{ workbench.basicInfo.tenderUnit || '-' }}</el-descriptions-item>
-            <el-descriptions-item label="项目类型">{{ workbench.basicInfo.projectType || '-' }}</el-descriptions-item>
-            <el-descriptions-item label="项目阶段">{{ workbench.basicInfo.projectStage }}</el-descriptions-item>
-            <el-descriptions-item label="项目状态">{{ workbench.basicInfo.projectStatus }}</el-descriptions-item>
+            <el-descriptions-item label="项目类型">{{ getMappedValue(workbench.basicInfo.projectType, projectTypeMap) }}</el-descriptions-item>
+            <el-descriptions-item label="项目阶段">{{ getMappedValue(workbench.basicInfo.projectStage, projectStageMap) }}</el-descriptions-item>
+            <el-descriptions-item label="项目状态">{{ getMappedValue(workbench.basicInfo.projectStatus, projectStatusMap) }}</el-descriptions-item>
             <el-descriptions-item label="投标截止时间">{{ formatDate(workbench.basicInfo.bidDeadline) }}</el-descriptions-item>
             <el-descriptions-item label="备注" :span="2">{{ workbench.basicInfo.remark || '-' }}</el-descriptions-item>
           </el-descriptions>
@@ -166,7 +166,9 @@
             <el-table-column prop="itemName" label="清单项" min-width="200" show-overflow-tooltip />
             <el-table-column prop="status" label="状态" width="120">
               <template #default="{ row }">
-                <el-tag :type="getChecklistStatusType(row.status)" effect="plain">{{ row.status }}</el-tag>
+                <el-tag :type="getChecklistStatusType(row.status)" effect="plain">
+                  {{ getMappedValue(row.status, checklistStatusMap) }}
+                </el-tag>
               </template>
             </el-table-column>
             <el-table-column prop="ownerUserName" label="负责人" width="120" />
@@ -229,10 +231,16 @@
           </template>
           <el-table :data="workbench?.approvalSummaries" border stripe v-if="workbench">
             <el-table-column prop="businessTitle" label="业务标题" min-width="240" show-overflow-tooltip />
-            <el-table-column prop="bizModule" label="业务模块" width="120" />
+            <el-table-column prop="bizModule" label="业务模块" width="120">
+              <template #default="{ row }">
+                {{ getMappedValue(row.bizModule, bizModuleMap) }}
+              </template>
+            </el-table-column>
             <el-table-column prop="instanceStatusName" label="实例状态" width="120">
               <template #default="{ row }">
-                <el-tag :type="getApprovalStatusType(row.instanceStatus)" effect="plain">{{ row.instanceStatusName }}</el-tag>
+                <el-tag :type="getApprovalStatusType(row.instanceStatus)" effect="plain">
+                  {{ getMappedValue(row.instanceStatus, approvalStatusMap, row.instanceStatusName) }}
+                </el-tag>
               </template>
             </el-table-column>
             <el-table-column prop="submitterName" label="提交人" width="120" />
@@ -313,6 +321,15 @@ import { generateProjectChecklistApi } from '@/api/projectChecklist'
 import type { ProjectWorkbenchDetail, ProjectWorkbenchChecklistItem } from '@/types/project'
 import { formatDate } from '@/utils/format'
 import { formatFileSize } from '@/utils/file'
+import {
+  getMappedValue,
+  projectTypeMap,
+  projectStageMap,
+  projectStatusMap,
+  checklistStatusMap,
+  bizModuleMap,
+  approvalStatusMap
+} from '@/utils/fieldMapping'
 
 const route = useRoute()
 const router = useRouter()

@@ -32,20 +32,23 @@
         <el-table-column prop="projectNo" label="项目编号" min-width="150" show-overflow-tooltip />
         <el-table-column prop="projectName" label="项目名称" min-width="220" show-overflow-tooltip />
         <el-table-column prop="tenderUnit" label="招标单位" min-width="180" show-overflow-tooltip />
-        <el-table-column prop="projectType" label="项目类型" width="120" />
+        <el-table-column prop="projectType" label="项目类型" width="120">
+          <template #default="{ row }">
+            {{ getMappedValue(row.projectType, projectTypeMap) }}
+          </template>
+        </el-table-column>
         <el-table-column prop="projectStage" label="项目阶段" width="120">
           <template #default="{ row }">
-            <el-tag :type="getStageType(row.projectStage)" effect="plain">
-              {{ getStageLabel(row.projectStage) }}
+            <el-tag :type="getStatusBadgeType(row.projectStage)" effect="plain">
+              {{ getMappedValue(row.projectStage, projectStageMap) }}
             </el-tag>
           </template>
         </el-table-column>
         <el-table-column prop="projectStatus" label="项目状态" width="110">
           <template #default="{ row }">
-            <span class="status-badge" :class="`status-${row.projectStatus?.toLowerCase()}`">
-              <span class="status-dot"></span>
-              {{ getStatusLabel(row.projectStatus) }}
-            </span>
+            <el-tag :type="getStatusBadgeType(row.projectStatus)" effect="plain">
+              {{ getMappedValue(row.projectStatus, projectStatusMap) }}
+            </el-tag>
           </template>
         </el-table-column>
         <el-table-column prop="bidDeadline" label="投标截止" width="120">
@@ -171,6 +174,13 @@ import { getProjectsApi, createProjectApi, updateProjectApi } from '@/api/projec
 import type { Project, ProjectQuery } from '@/types/project'
 import { formatDate } from '@/utils/format'
 import { useAuthStore } from '@/stores/auth'
+import {
+  getMappedValue,
+  getStatusBadgeType,
+  projectTypeMap,
+  projectStageMap,
+  projectStatusMap
+} from '@/utils/fieldMapping'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -321,38 +331,6 @@ const submitDialog = async () => {
 
 const handleView = (row: Project) => {
   router.push(`/projects/${row.id}`)
-}
-
-const getStageType = (stage: string) => {
-  const map: Record<string, any> = {
-    PREPARATION: '',
-    BIDDING: 'warning',
-    EXECUTION: 'primary',
-    ACCEPTANCE: 'success',
-    COMPLETED: 'info'
-  }
-  return map[stage] || ''
-}
-
-const getStageLabel = (stage: string) => {
-  const map: Record<string, string> = {
-    PREPARATION: '准备',
-    BIDDING: '投标',
-    EXECUTION: '执行',
-    ACCEPTANCE: '验收',
-    COMPLETED: '完成'
-  }
-  return map[stage] || stage
-}
-
-const getStatusLabel = (status: string) => {
-  const map: Record<string, string> = {
-    NORMAL: '正常',
-    PAUSED: '暂停',
-    ARCHIVED: '已归档',
-    CANCELLED: '已取消'
-  }
-  return map[status] || status
 }
 
 onMounted(fetchProjects)

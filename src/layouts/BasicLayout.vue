@@ -130,7 +130,7 @@
 
           <!-- 通知 -->
           <el-badge :value="3" :max="99" class="notification-badge">
-            <el-button :icon="Bell" circle class="icon-button" />
+            <el-button :icon="Bell" circle class="icon-button" @click="handleNotificationClick" />
           </el-badge>
 
           <!-- 用户下拉 -->
@@ -313,6 +313,10 @@ const handleCommand = (command: string) => {
   }
 }
 
+const handleNotificationClick = () => {
+  router.push('/notifications')
+}
+
 const handleLogout = () => {
   ElMessageBox.confirm('确定要退出系统吗？', '退出确认', {
     confirmButtonText: '确定',
@@ -338,12 +342,29 @@ const handleLogout = () => {
 
 /* ==================== 侧边栏样式 ==================== */
 .aside-menu {
-  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
-  transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.15);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(249, 250, 251, 0.98) 100%);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 2px 0 24px rgba(0, 0, 0, 0.06), 0 0 1px rgba(0, 0, 0, 0.04);
+  border-right: 1px solid rgba(229, 231, 235, 0.5);
   position: relative;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+}
+
+.aside-menu::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 200px;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.05) 0%, rgba(147, 51, 234, 0.03) 100%);
+  opacity: 0.6;
+  pointer-events: none;
+  z-index: 0;
 }
 
 .aside-header {
@@ -352,37 +373,78 @@ const handleLogout = () => {
   align-items: center;
   justify-content: center;
   padding: 0 20px;
-  background: rgba(15, 23, 42, 0.6);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(229, 231, 235, 0.6);
   gap: 12px;
   flex-shrink: 0;
+  position: relative;
+  z-index: 1;
 }
 
 .logo-icon {
-  color: #60a5fa;
-  filter: drop-shadow(0 0 8px rgba(96, 165, 250, 0.4));
+  color: #3b82f6;
+  filter: drop-shadow(0 2px 8px rgba(59, 130, 246, 0.25));
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  animation: logoFloat 3s ease-in-out infinite;
+}
+
+@keyframes logoFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-3px); }
 }
 
 .system-title {
   font-size: 20px;
   font-weight: 700;
   letter-spacing: 2px;
-  background: linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%);
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+  position: relative;
+}
+
+.system-title::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, #3b82f6 50%, transparent 100%);
+  opacity: 0.4;
 }
 
 .menu-scrollbar {
   flex: 1;
   overflow-y: auto;
+  position: relative;
+  z-index: 1;
+}
+
+.menu-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.menu-scrollbar::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.02);
+}
+
+.menu-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(59, 130, 246, 0.2);
+  border-radius: 3px;
+  transition: all 0.3s;
+}
+
+.menu-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(59, 130, 246, 0.35);
 }
 
 .main-menu {
   border-right: none;
   background: transparent;
-  padding: 12px 8px;
+  padding: 12px 12px;
 }
 
 .menu-section {
@@ -390,13 +452,26 @@ const handleLogout = () => {
 }
 
 .section-title {
-  padding: 8px 16px;
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.45);
+  padding: 12px 16px 8px;
+  font-size: 11px;
+  color: #6b7280;
   font-weight: 600;
-  letter-spacing: 0.5px;
+  letter-spacing: 1px;
   text-transform: uppercase;
   margin-bottom: 4px;
+  position: relative;
+  opacity: 0.8;
+}
+
+.section-title::before {
+  content: '';
+  position: absolute;
+  left: 16px;
+  bottom: 0;
+  width: 24px;
+  height: 2px;
+  background: linear-gradient(90deg, #3b82f6 0%, transparent 100%);
+  opacity: 0.4;
 }
 
 .main-menu :deep(.el-menu-item),
@@ -404,50 +479,114 @@ const handleLogout = () => {
   height: 44px;
   line-height: 44px;
   margin: 2px 0;
-  border-radius: 8px;
-  color: rgba(255, 255, 255, 0.85);
-  transition: all 0.3s;
+  border-radius: 10px;
+  color: #374151;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.main-menu :deep(.el-menu-item::before),
+.main-menu :deep(.el-sub-menu__title::before) {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 3px;
+  height: 100%;
+  background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+  opacity: 0;
+  transition: opacity 0.25s;
 }
 
 .main-menu :deep(.el-menu-item:hover),
 .main-menu :deep(.el-sub-menu__title:hover) {
-  background: rgba(255, 255, 255, 0.1) !important;
-  color: #fff;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.08) 0%, rgba(147, 51, 234, 0.05) 100%) !important;
+  color: #1f2937;
+  transform: translateX(2px);
+}
+
+.main-menu :deep(.el-menu-item:hover::before),
+.main-menu :deep(.el-sub-menu__title:hover::before) {
+  opacity: 1;
 }
 
 .main-menu :deep(.el-menu-item.is-active) {
-  background: linear-gradient(90deg, rgba(59, 130, 246, 0.9) 0%, rgba(37, 99, 235, 0.9) 100%) !important;
-  color: #fff;
-  font-weight: 500;
-  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.12) 0%, rgba(37, 99, 235, 0.1) 100%) !important;
+  color: #1e40af;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.main-menu :deep(.el-menu-item.is-active::before) {
+  opacity: 1;
+}
+
+.main-menu :deep(.el-menu-item.is-active::after) {
+  content: '';
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 6px;
+  height: 6px;
+  background: #3b82f6;
+  border-radius: 50%;
+  box-shadow: 0 0 8px rgba(59, 130, 246, 0.6);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+    box-shadow: 0 0 8px rgba(59, 130, 246, 0.6);
+  }
+  50% {
+    opacity: 0.6;
+    box-shadow: 0 0 12px rgba(59, 130, 246, 0.8);
+  }
 }
 
 .main-menu :deep(.el-sub-menu.is-opened > .el-sub-menu__title) {
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
+  background: rgba(59, 130, 246, 0.06);
+  color: #1f2937;
 }
 
 .main-menu :deep(.el-menu-item .el-icon),
 .main-menu :deep(.el-sub-menu__title .el-icon) {
   font-size: 18px;
   margin-right: 12px;
-  color: rgba(255, 255, 255, 0.7);
-  transition: all 0.3s;
+  color: #6b7280;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .main-menu :deep(.el-menu-item:hover .el-icon),
 .main-menu :deep(.el-sub-menu__title:hover .el-icon) {
-  color: #fff;
-  transform: scale(1.1);
+  color: #3b82f6;
+  transform: scale(1.1) rotate(5deg);
 }
 
 .main-menu :deep(.el-menu-item.is-active .el-icon) {
-  color: #fff;
+  color: #3b82f6;
+  filter: drop-shadow(0 2px 4px rgba(59, 130, 246, 0.3));
 }
 
 .main-menu :deep(.el-sub-menu .el-menu-item) {
   padding-left: 48px !important;
   min-width: unset;
+  background: rgba(249, 250, 251, 0.5);
+  margin: 1px 0;
+  border-radius: 8px;
+}
+
+.main-menu :deep(.el-sub-menu .el-menu-item:hover) {
+  background: rgba(59, 130, 246, 0.08) !important;
+}
+
+.main-menu :deep(.el-sub-menu .el-menu-item.is-active) {
+  background: rgba(59, 130, 246, 0.12) !important;
+  color: #1e40af;
+  font-weight: 500;
 }
 
 .collapse-trigger {
@@ -455,16 +594,32 @@ const handleLogout = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.6);
+  border-top: 1px solid rgba(229, 231, 235, 0.6);
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(8px);
+  color: #6b7280;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   flex-shrink: 0;
+  position: relative;
+  z-index: 1;
 }
 
 .collapse-trigger:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+  background: rgba(59, 130, 246, 0.08);
+  color: #3b82f6;
+}
+
+.collapse-trigger:active {
+  transform: scale(0.95);
+}
+
+.collapse-trigger .el-icon {
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.collapse-trigger:hover .el-icon {
+  transform: translateX(3px);
 }
 
 /* ==================== 主容器样式 ==================== */
