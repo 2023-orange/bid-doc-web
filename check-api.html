@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>API Response Check</title>
+</head>
+<body>
+    <h1>部门 API 响应检查</h1>
+    <button onclick="checkAPI()">检查 API 响应</button>
+    <pre id="result"></pre>
+    
+    <script>
+    async function checkAPI() {
+        try {
+            const token = localStorage.getItem('token');
+            const response = await fetch('http://localhost:8080/api/v1/departments', {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+            const data = await response.json();
+            document.getElementById('result').textContent = JSON.stringify(data, null, 2);
+        } catch (error) {
+            document.getElementById('result').textContent = 'Error: ' + error.message;
+        }
+    }
+    </script>
+</body>
+</html>

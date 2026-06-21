@@ -1,0 +1,557 @@
+<template>
+  <div class="project-detail-page">
+    <el-card shadow="never" class="detail-card">
+      <template #header>
+        <div class="detail-header">
+          <div class="detail-title">
+            <el-button :icon="ArrowLeft" text @click="router.push('/projects')" />
+            <span>{{ project?.projectName || '项目详情' }}</span>
+            <el-tag v-if="project?.projectStatus" effect="plain">{{ project.projectStatus }}</el-tag>
+          </div>
+          <div class="detail-actions">
+            <el-input v-model="memberUserId" placeholder="移除成员用户 ID" class="short-input" />
+            <el-button :icon="Remove" @click="removeMember">移除成员</el-button>
+          </div>
+        </div>
+      </template>
+
+      <el-descriptions :column="3" border v-loading="loading">
+        <el-descriptions-item label="项目编号">{{ project?.projectNo || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="招标单位">{{ project?.tenderUnit || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="归属部门">{{ project?.ownerDeptId || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="项目类型">{{ project?.projectType || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="阶段">{{ project?.projectStage || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="投标截止">{{ formatDate(project?.bidDeadline || '') }}</el-descriptions-item>
+        <el-descriptions-item label="关联文件夹">{{ project?.folderId || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="创建时间">{{ formatDate(project?.createdAt || '') }}</el-descriptions-item>
+        <el-descriptions-item label="更新时间">{{ formatDate(project?.updatedAt || '') }}</el-descriptions-item>
+      </el-descriptions>
+    </el-card>
+
+    <el-tabs model-value="checklist" class="detail-tabs">
+      <el-tab-pane label="资料清单" name="checklist">
+        <el-card shadow="never" class="detail-card">
+          <template #header>
+            <div class="detail-header">
+              <div class="detail-title">
+                <el-icon><Tickets /></el-icon>
+                <span>项目资料清单</span>
+              </div>
+              <div class="detail-actions">
+                <el-input v-model="templateId" placeholder="模板 ID" class="short-input" />
+                <el-button type="primary" :icon="MagicStick" :loading="generating" @click="generateChecklist">
+                  生成清单
+                </el-button>
+                <el-button :icon="Refresh" @click="fetchChecklist">刷新</el-button>
+              </div>
+            </div>
+          </template>
+
+          <el-table :data="checklist" v-loading="checklistLoading" border stripe>
+            <el-table-column prop="itemName" label="清单项" min-width="200" show-overflow-tooltip />
+            <el-table-column prop="businessCategory" label="业务分类" min-width="120" />
+            <el-table-column prop="sensitiveLevel" label="敏感等级" min-width="110" />
+            <el-table-column prop="ownerUserId" label="负责人" min-width="120" />
+            <el-table-column label="状态" width="120">
+              <template #default="{ row }">
+                <el-tag effect="plain">{{ row.status || '-' }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column prop="deadline" label="截止时间" min-width="160">
+              <template #default="{ row }">{{ formatDate(row.deadline) }}</template>
+            </el-table-column>
+            <el-table-column label="操作" width="320" fixed="right">
+              <template #default="{ row }">
+                <el-button link type="primary" :icon="User" @click="openOwner(row)">负责人</el-button>
+                <el-button link type="primary" :icon="Link" @click="openBind(row)">绑定资料</el-button>
+                <el-button link type="primary" :icon="Promotion" @click="submitChecklistApproval(row)">提交审批</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </el-card>
+      </el-tab-pane>
+
+      <el-tab-pane label="审批历史" name="history">
+        <el-card shadow="never" class="detail-card">
+          <template #header>
+            <div class="detail-header">
+              <div class="detail-title">
+                <el-icon><Clock /></el-icon>
+                <span>审批历史</span>
+              </div>
+              <el-button :icon="Refresh" @click="fetchHistory">刷新</el-button>
+            </div>
+          </template>
+          <el-table :data="history" v-loading="historyLoading" border stripe>
+            <el-table-column prop="bizType" label="业务类型" min-width="130" />
+            <el-table-column prop="instanceStatus" label="实例状态" min-width="120" />
+            <el-table-column prop="submitterUserId" label="提交人" min-width="120" />
+            <el-table-column prop="submitComment" label="提交说明" min-width="180" show-overflow-tooltip />
+            <el-table-column prop="approverUserId" label="审批人" min-width="120" />
+            <el-table-column prop="taskStatus" label="任务状态" min-width="120" />
+            <el-table-column prop="taskComment" label="审批意见" min-width="180" show-overflow-tooltip />
+            <el-table-column prop="handledAt" label="处理时间" min-width="170">
+              <template #default="{ row }">{{ formatDate(row.handledAt) }}</template>
+            </el-table-column>
+          </el-table>
+        </el-card>
+      </el-tab-pane>
+
+      <el-tab-pane label="归档快照" name="archive">
+        <el-card shadow="never" class="detail-card" v-loading="archiveLoading">
+          <template #header>
+            <div class="detail-header">
+              <div class="detail-title">
+                <el-icon><Files /></el-icon>
+                <span>项目归档快照</span>
+              </div>
+              <el-button :icon="Refresh" :loading="archiveLoading" @click="fetchArchive">刷新</el-button>
+            </div>
+          </template>
+
+          <el-empty v-if="!archive" description="暂无归档快照" />
+          <template v-else>
+            <div class="archive-summary">
+              <div class="summary-item">
+                <span class="summary-label">归档编号</span>
+                <strong>{{ archive.record.archiveNo || '-' }}</strong>
+              </div>
+              <div class="summary-item">
+                <span class="summary-label">归档时间</span>
+                <strong>{{ formatDate(archive.record.archivedAt || '') }}</strong>
+              </div>
+              <div class="summary-item">
+                <span class="summary-label">归档人</span>
+                <strong>{{ archive.record.archivedBy || '-' }}</strong>
+              </div>
+              <div class="summary-item">
+                <span class="summary-label">清单完成</span>
+                <strong>{{ archive.record.checklistComplete || 0 }} / {{ archive.record.checklistTotal || 0 }}</strong>
+              </div>
+              <div class="summary-item">
+                <span class="summary-label">固化资料</span>
+                <strong>{{ archive.record.documentTotal || archive.documentSnapshots.length }}</strong>
+              </div>
+              <div class="summary-item hash-item">
+                <span class="summary-label">快照 Hash</span>
+                <strong>{{ archive.record.snapshotHash || '-' }}</strong>
+              </div>
+            </div>
+
+            <el-divider content-position="left">清单快照</el-divider>
+            <el-table :data="archive.checklistSnapshots" border stripe>
+              <el-table-column prop="itemName" label="清单项" min-width="220" show-overflow-tooltip />
+              <el-table-column label="必需" width="90">
+                <template #default="{ row }">
+                  <el-tag :type="row.requiredFlag ? 'danger' : 'info'" effect="plain">
+                    {{ row.requiredFlag ? '必需' : '可选' }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column prop="itemStatus" label="状态" min-width="110" />
+              <el-table-column prop="boundDocumentCount" label="绑定资料数" min-width="110" />
+              <el-table-column label="快照数据" min-width="260" show-overflow-tooltip>
+                <template #default="{ row }">{{ formatSnapshot(row.snapshotJson) }}</template>
+              </el-table-column>
+            </el-table>
+
+            <el-divider content-position="left">资料版本快照</el-divider>
+            <el-table :data="archive.documentSnapshots" border stripe>
+              <el-table-column prop="documentName" label="资料名称" min-width="260" show-overflow-tooltip />
+              <el-table-column prop="versionNo" label="版本" width="90" />
+              <el-table-column prop="documentStatus" label="资料状态" min-width="110" />
+              <el-table-column prop="versionStatus" label="版本状态" min-width="110" />
+              <el-table-column label="文件大小" min-width="110">
+                <template #default="{ row }">{{ formatArchiveFileSize(row.fileSize) }}</template>
+              </el-table-column>
+              <el-table-column prop="expireAt" label="过期时间" min-width="170">
+                <template #default="{ row }">{{ formatDate(row.expireAt) }}</template>
+              </el-table-column>
+              <el-table-column label="快照数据" min-width="260" show-overflow-tooltip>
+                <template #default="{ row }">{{ formatSnapshot(row.snapshotJson) }}</template>
+              </el-table-column>
+            </el-table>
+          </template>
+        </el-card>
+      </el-tab-pane>
+    </el-tabs>
+
+    <el-dialog v-model="ownerDialog.visible" title="更新清单项负责人" width="460px">
+      <el-form label-position="top">
+        <el-form-item label="负责人用户 ID">
+          <el-input v-model="ownerDialog.ownerUserId" />
+        </el-form-item>
+        <el-form-item label="截止时间">
+          <el-date-picker v-model="ownerDialog.deadline" type="datetime" value-format="YYYY-MM-DDTHH:mm:ss[Z]" style="width: 100%" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="ownerDialog.visible = false">取消</el-button>
+        <el-button type="primary" :loading="ownerDialog.loading" @click="submitOwner">保存</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="bindDialog.visible" title="绑定资料" width="720px">
+      <div class="bind-toolbar">
+        <el-input v-model="bindDialog.keyword" placeholder="搜索可绑定资料" clearable @keyup.enter="fetchBindableDocuments" />
+        <el-button :icon="Search" :loading="bindDialog.loading" @click="fetchBindableDocuments">搜索</el-button>
+      </div>
+      <el-table :data="bindDialog.documents" v-loading="bindDialog.loading" height="360" border>
+        <el-table-column prop="name" label="资料名称" min-width="220" />
+        <el-table-column prop="currentVersionNo" label="版本" width="90" />
+        <el-table-column prop="latestMime" label="类型" min-width="140" />
+        <el-table-column label="操作" width="150" fixed="right">
+          <template #default="{ row }">
+            <el-button link type="primary" @click="bindDocument(row.id, row.currentVersionNo)">绑定</el-button>
+            <el-button link type="danger" @click="unbindDocument(row.id)">解绑</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import {
+  ArrowLeft,
+  Clock,
+  Files,
+  Link,
+  MagicStick,
+  Promotion,
+  Refresh,
+  Remove,
+  Search,
+  Tickets,
+  User
+} from '@element-plus/icons-vue'
+import { getProjectArchiveApi, getProjectDetailApi, removeProjectMemberApi } from '@/api/project'
+import {
+  bindChecklistItemDocumentApi,
+  generateProjectChecklistApi,
+  getProjectChecklistApi,
+  unbindChecklistItemDocumentApi,
+  updateChecklistItemOwnerApi
+} from '@/api/projectChecklist'
+import { submitChecklistItemApprovalApi, getProjectApprovalHistoryApi } from '@/api/approval'
+import { getBindableDocuments } from '@/api/document'
+import type { ApprovalHistoryItem } from '@/types/approval'
+import type { ProjectChecklistItem } from '@/types/checklist'
+import type { DocumentListItem } from '@/types/document'
+import type { Project, ProjectArchiveDetail } from '@/types/project'
+import { formatFileSize } from '@/utils/file'
+import { formatDate } from '@/utils/format'
+
+const route = useRoute()
+const router = useRouter()
+const projectId = route.params.id as string
+
+const loading = ref(false)
+const checklistLoading = ref(false)
+const historyLoading = ref(false)
+const archiveLoading = ref(false)
+const generating = ref(false)
+const project = ref<Project | null>(null)
+const checklist = ref<ProjectChecklistItem[]>([])
+const history = ref<ApprovalHistoryItem[]>([])
+const archive = ref<ProjectArchiveDetail | null>(null)
+const templateId = ref('')
+const memberUserId = ref('')
+const activeItemId = ref('')
+
+const ownerDialog = reactive({
+  visible: false,
+  loading: false,
+  ownerUserId: '',
+  deadline: ''
+})
+
+const bindDialog = reactive({
+  visible: false,
+  loading: false,
+  keyword: '',
+  documents: [] as DocumentListItem[]
+})
+
+const fetchProject = async () => {
+  loading.value = true
+  try {
+    project.value = await getProjectDetailApi(projectId)
+  } catch (error) {
+    console.error(error)
+  } finally {
+    loading.value = false
+  }
+}
+
+const fetchChecklist = async () => {
+  checklistLoading.value = true
+  try {
+    checklist.value = await getProjectChecklistApi(projectId)
+  } catch (error) {
+    console.error(error)
+  } finally {
+    checklistLoading.value = false
+  }
+}
+
+const fetchHistory = async () => {
+  historyLoading.value = true
+  try {
+    history.value = await getProjectApprovalHistoryApi(projectId)
+  } catch (error) {
+    console.error(error)
+  } finally {
+    historyLoading.value = false
+  }
+}
+
+const fetchArchive = async () => {
+  archiveLoading.value = true
+  try {
+    archive.value = await getProjectArchiveApi(projectId)
+  } catch (error: any) {
+    archive.value = null
+    const code = error?.code || error?.response?.data?.code
+    if (code && code !== 4041001) {
+      console.error(error)
+    }
+  } finally {
+    archiveLoading.value = false
+  }
+}
+
+const removeMember = async () => {
+  const userId = memberUserId.value.trim()
+  if (!userId) {
+    ElMessage.warning('请输入用户 ID')
+    return
+  }
+  try {
+    await ElMessageBox.confirm(`确定移除成员 ${userId} 吗？`, '移除确认', {
+      confirmButtonText: '移除',
+      cancelButtonText: '取消',
+      type: 'warning'
+    })
+    await removeProjectMemberApi(projectId, userId)
+    memberUserId.value = ''
+    ElMessage.success('成员已移除')
+  } catch (error: any) {
+    if (error !== 'cancel') console.error(error)
+  }
+}
+
+const generateChecklist = async () => {
+  if (!templateId.value.trim()) {
+    ElMessage.warning('请输入模板 ID')
+    return
+  }
+  generating.value = true
+  try {
+    await generateProjectChecklistApi(projectId, templateId.value.trim())
+    ElMessage.success('清单已生成')
+    fetchChecklist()
+  } catch (error) {
+    console.error(error)
+  } finally {
+    generating.value = false
+  }
+}
+
+const openOwner = (row: ProjectChecklistItem) => {
+  activeItemId.value = row.id
+  ownerDialog.ownerUserId = row.ownerUserId || ''
+  ownerDialog.deadline = row.deadline || ''
+  ownerDialog.visible = true
+}
+
+const submitOwner = async () => {
+  if (!activeItemId.value || !ownerDialog.ownerUserId.trim()) {
+    ElMessage.warning('请输入负责人用户 ID')
+    return
+  }
+  ownerDialog.loading = true
+  try {
+    await updateChecklistItemOwnerApi(projectId, activeItemId.value, {
+      ownerUserId: ownerDialog.ownerUserId.trim(),
+      deadline: ownerDialog.deadline || undefined
+    })
+    ElMessage.success('负责人已更新')
+    ownerDialog.visible = false
+    fetchChecklist()
+  } catch (error) {
+    console.error(error)
+  } finally {
+    ownerDialog.loading = false
+  }
+}
+
+const openBind = (row: ProjectChecklistItem) => {
+  activeItemId.value = row.id
+  bindDialog.visible = true
+  fetchBindableDocuments()
+}
+
+const fetchBindableDocuments = async () => {
+  bindDialog.loading = true
+  try {
+    const result = await getBindableDocuments({
+      keyword: bindDialog.keyword,
+      page: 1,
+      size: 20
+    })
+    bindDialog.documents = result.list
+  } catch (error) {
+    console.error(error)
+  } finally {
+    bindDialog.loading = false
+  }
+}
+
+const bindDocument = async (documentId: string, versionNo: number) => {
+  if (!activeItemId.value) return
+  await bindChecklistItemDocumentApi(projectId, activeItemId.value, { documentId, versionNo })
+  ElMessage.success('资料已绑定')
+  fetchChecklist()
+}
+
+const unbindDocument = async (documentId: string) => {
+  if (!activeItemId.value) return
+  await unbindChecklistItemDocumentApi(projectId, activeItemId.value, documentId)
+  ElMessage.success('资料已解绑')
+  fetchChecklist()
+}
+
+const submitChecklistApproval = async (row: ProjectChecklistItem) => {
+  try {
+    const { value } = await ElMessageBox.prompt('请输入审批说明（可选）', '提交清单项审批', {
+      confirmButtonText: '提交',
+      cancelButtonText: '取消',
+      inputType: 'textarea'
+    })
+    await submitChecklistItemApprovalApi(projectId, row.id, { comment: value })
+    ElMessage.success('已提交审批')
+    fetchChecklist()
+  } catch (error: any) {
+    if (error !== 'cancel') console.error(error)
+  }
+}
+
+const formatSnapshot = (value?: string) => {
+  if (!value) return '-'
+  try {
+    return JSON.stringify(JSON.parse(value))
+  } catch {
+    return value
+  }
+}
+
+const formatArchiveFileSize = (value?: number) => {
+  return typeof value === 'number' ? formatFileSize(value) : '-'
+}
+
+onMounted(() => {
+  fetchProject()
+  fetchChecklist()
+  fetchHistory()
+  fetchArchive()
+})
+</script>
+
+<style scoped>
+.project-detail-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.detail-card {
+  border-radius: 8px;
+}
+
+.detail-header,
+.detail-title,
+.detail-actions,
+.bind-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.detail-header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.detail-title {
+  color: var(--bd-color-ink);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.detail-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.detail-tabs {
+  min-width: 0;
+}
+
+.short-input {
+  width: 210px;
+}
+
+.bind-toolbar {
+  padding: 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--bd-color-border-soft);
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.archive-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.summary-item {
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--bd-color-border-soft);
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.summary-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--bd-color-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.summary-item strong {
+  display: block;
+  overflow: hidden;
+  color: var(--bd-color-ink);
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hash-item {
+  grid-column: span 2;
+}
+
+@media (max-width: 900px) {
+  .hash-item {
+    grid-column: span 1;
+  }
+}
+</style>
