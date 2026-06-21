@@ -103,6 +103,12 @@ export const routes: RouteRecordRaw[] = [
         meta: { title: '文档列表' }
       },
       {
+        path: 'documents/:id',
+        name: 'DocumentDetail',
+        component: () => import('@/views/document/DocumentDetailView.vue'),
+        meta: { title: '文档详情' }
+      },
+      {
         path: 'documents/stats',
         name: 'DocumentStats',
         component: () => import('@/views/document/DocumentStatsView.vue'),

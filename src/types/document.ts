@@ -24,10 +24,19 @@ export interface DocumentDetail {
   id: string
   folderId: string
   name: string
+  documentNo?: string
   currentVersionNo: number
   currentVersion: DocumentVersion
   ownerUserId: string
   ownerDeptId: string
+  businessCategory?: string
+  tenderStructureCategory?: string
+  sensitiveLevel?: string
+  sourceType?: string
+  hasExpireDate?: boolean
+  effectiveDate?: string
+  expireDate?: string
+  documentStatus?: string
   remark?: string
   createdAt: string
   updatedAt: string
