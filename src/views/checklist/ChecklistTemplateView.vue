@@ -281,8 +281,8 @@ const fetchTemplates = async () => {
       params.sortOrder = sortConfig.order === 'ascending' ? 'asc' : 'desc'
     }
     const result = await getChecklistTemplatesApi(params)
-    templates.value = result.records
-    total.value = result.total
+    templates.value = result.list || result.records || []
+    total.value = Number(result.total || 0)
   } catch (error) {
     console.error(error)
   } finally {
