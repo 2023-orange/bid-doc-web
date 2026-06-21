@@ -231,7 +231,7 @@ const fetchTemplates = async () => {
   loading.value = true
   try {
     const result = await getChecklistTemplatesApi(compact(query))
-    templates.value = result.list
+    templates.value = result.records
     total.value = result.total
   } catch (error) {
     console.error(error)

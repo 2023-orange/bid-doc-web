@@ -418,15 +418,15 @@ const handleGenerateChecklist = async () => {
   }
 }
 
-const handleAssignOwner = (row: ProjectWorkbenchChecklistItem) => {
+const handleAssignOwner = (_row: ProjectWorkbenchChecklistItem) => {
   ElMessage.info('分配负责人功能待实现')
 }
 
-const handleBindDocument = (row: ProjectWorkbenchChecklistItem) => {
+const handleBindDocument = (_row: ProjectWorkbenchChecklistItem) => {
   ElMessage.info('绑定资料功能待实现')
 }
 
-const handleSubmitApproval = (row: ProjectWorkbenchChecklistItem) => {
+const handleSubmitApproval = (_row: ProjectWorkbenchChecklistItem) => {
   ElMessage.info('提交审批功能待实现')
 }
 

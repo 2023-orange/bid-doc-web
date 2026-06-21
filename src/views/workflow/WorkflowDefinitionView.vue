@@ -308,7 +308,7 @@ const fetchDefinitions = async () => {
   loading.value = true
   try {
     const result = await getWorkflowDefinitionsApi(buildDefinitionParams())
-    definitions.value = result.list
+    definitions.value = result.records
     total.value = result.total
   } catch (error) {
     console.error(error)

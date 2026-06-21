@@ -115,7 +115,7 @@ watch(visible, (val) => {
 const loadRootFolders = async () => {
   try {
     const res = await getFolderTreeRootApi()
-    treeData.value = res.data
+    treeData.value = res
   } catch (error) {
     ElMessage.error('加载文件夹树失败')
   }
@@ -128,7 +128,7 @@ const loadNode = async (node: any, resolve: any) => {
   } else {
     try {
       const res = await getFolderChildrenApi(node.data.id)
-      resolve(res.data)
+      resolve(res)
     } catch (error) {
       resolve([])
     }

@@ -40,10 +40,10 @@
         @node-click="handleNodeClick"
         @node-contextmenu="handleContextMenu"
       >
-        <template #default="{ node, data }">
+        <template #default="{ data }">
           <div class="tree-node-content">
             <el-icon :size="18">
-              <component :is="data.isOwner ? Crown : data.isManager ? Star : Folder" />
+              <component :is="data.isOwner ? StarFilled : data.isManager ? Star : Folder" />
             </el-icon>
             <span class="node-label" :class="{ 'font-bold': data.hasFullPermission }">
               {{ data.name }}
@@ -204,7 +204,6 @@ import {
   Star,
   StarFilled,
   Folder,
-  Crown,
   Edit,
   Right,
   CopyDocument,
@@ -220,10 +219,9 @@ import {
   getFolderPermissionsMeApi,
   searchFoldersApi,
   favoriteFolderApi,
-  unfavoriteFolderApi,
-  getMyFavoriteFoldersApi
+  unfavoriteFolderApi
 } from '@/api/folder'
-import type { FolderTreeNode, FolderPermissions } from '@/types/folder'
+import type { FolderTreeNode } from '@/types/folder'
 import FolderCreateDialog from '@/components/FolderCreateDialog.vue'
 import FolderRenameDialog from '@/components/FolderRenameDialog.vue'
 import FolderEditDialog from '@/components/FolderEditDialog.vue'
@@ -236,8 +234,6 @@ import FolderManagerDialog from '@/components/FolderManagerDialog.vue'
 const authStore = useAuthStore()
 const isSuperAdmin = computed(() => authStore.isSuperAdmin)
 
-const treeRef = ref()
-const contextMenuRef = ref()
 const deleteDialogRef = ref()
 const loading = ref(false)
 const treeData = ref<FolderTreeNode[]>([])
@@ -253,7 +249,7 @@ const treeProps = {
 
 interface ContextMenuData {
   node: FolderTreeNode | null
-  permissions: FolderPermissions | null
+  permissions: any | null
 }
 
 const contextMenuData = reactive<ContextMenuData>({
@@ -281,7 +277,7 @@ const loadRootFolders = async () => {
   loading.value = true
   try {
     const res = await getFolderTreeRootApi()
-    treeData.value = await enrichNodesWithPermissions(res.data)
+    treeData.value = await enrichNodesWithPermissions(res)
   } catch (error) {
     ElMessage.error('加载文件夹失败')
   } finally {
@@ -296,7 +292,7 @@ const loadNode = async (node: any, resolve: any) => {
   } else {
     try {
       const res = await getFolderChildrenApi(node.data.id)
-      const enrichedChildren = await enrichNodesWithPermissions(res.data)
+      const enrichedChildren = await enrichNodesWithPermissions(res)
       resolve(enrichedChildren)
     } catch (error) {
       resolve([])
@@ -309,13 +305,12 @@ const enrichNodesWithPermissions = async (nodes: FolderTreeNode[]): Promise<Fold
   const enriched = await Promise.all(
     nodes.map(async (node) => {
       try {
-        const permsRes = await getFolderPermissionsMeApi(node.id)
-        const perms = permsRes.data
+        const perms = await getFolderPermissionsMeApi(node.id)
         return {
           ...node,
           isOwner: perms.isOwner,
-          isManager: perms.isManager,
-          hasFullPermission: perms.isOwner || perms.isManager || perms.isSuperAdmin,
+          isManager: perms.isFolderAdmin,
+          hasFullPermission: perms.isOwner || perms.isFolderAdmin,
           isFavorite: false
         }
       } catch {
@@ -342,9 +337,9 @@ const handleContextMenu = async (event: MouseEvent, data: FolderTreeNode) => {
   event.preventDefault()
 
   try {
-    const permsRes = await getFolderPermissionsMeApi(data.id)
+    const perms = await getFolderPermissionsMeApi(data.id)
     contextMenuData.node = data
-    contextMenuData.permissions = permsRes.data
+    contextMenuData.permissions = perms
   } catch (error) {
     ElMessage.error('加载权限失败')
   }
@@ -440,11 +435,9 @@ const handleSearch = async () => {
   loading.value = true
   try {
     const res = await searchFoldersApi({
-      keyword: searchKeyword.value,
-      recursive: true,
-      onlyFavorites: searchOnlyFavorites.value
+      keyword: searchKeyword.value
     })
-    treeData.value = await enrichNodesWithPermissions(res.data)
+    treeData.value = await enrichNodesWithPermissions(res)
   } catch (error) {
     ElMessage.error('搜索失败')
   } finally {

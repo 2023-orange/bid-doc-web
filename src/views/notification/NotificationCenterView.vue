@@ -88,7 +88,7 @@ const fetchNotifications = async () => {
   loading.value = true
   try {
     const result = await getNotificationsApi(query)
-    notifications.value = result.list
+    notifications.value = result.records
     total.value = result.total
     fetchUnread()
   } catch (error) {

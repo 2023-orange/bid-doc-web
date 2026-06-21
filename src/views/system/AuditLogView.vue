@@ -87,7 +87,7 @@ const fetchLogs = async () => {
       startTime,
       endTime
     }))
-    logs.value = result.list
+    logs.value = result.records
     total.value = result.total
   } catch (error) {
     console.error(error)

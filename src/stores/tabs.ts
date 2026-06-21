@@ -47,7 +47,6 @@ export const useTabsStore = defineStore('tabs', () => {
     const index = tabs.value.findIndex(t => t.key === key)
     if (index === -1) return null
 
-    const tab = tabs.value[index]
     tabs.value.splice(index, 1)
 
     // 如果删除的是当前激活标签，需要切换到相邻标签

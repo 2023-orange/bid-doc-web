@@ -4,3 +4,10 @@ export interface Result<T = any> {
   data: T
   timestamp: string
 }
+
+export interface PageResponse<T = any> {
+  records: T[]
+  total: number
+  page: number
+  size: number
+}

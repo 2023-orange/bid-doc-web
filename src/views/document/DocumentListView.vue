@@ -713,7 +713,7 @@ const fetchDocuments = async () => {
       sort: sortBy.value,
       order: sortOrder.value
     })
-    documentList.value = result.list
+    documentList.value = result.records
     pagination.total = result.total
   } catch (error) {
     ElMessage.error('获取文档列表失败')
@@ -762,7 +762,7 @@ const performSearch = async () => {
       page: pagination.page,
       size: pagination.size
     }))
-    documentList.value = result.list
+    documentList.value = result.records
     pagination.total = result.total
   } catch (error) {
     ElMessage.error('搜索失败')

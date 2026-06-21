@@ -21,6 +21,26 @@
           <el-icon><Folder /></el-icon>
           <span>文档管理</span>
         </el-menu-item>
+        <el-sub-menu index="/documents">
+          <template #title>
+            <el-icon><Document /></el-icon>
+            <span>文档中心</span>
+          </template>
+          <el-menu-item index="/documents">文档列表</el-menu-item>
+          <el-menu-item index="/documents/stats">文档统计</el-menu-item>
+        </el-sub-menu>
+        <el-menu-item index="/projects">
+          <el-icon><Briefcase /></el-icon>
+          <span>项目管理</span>
+        </el-menu-item>
+        <el-menu-item index="/approvals">
+          <el-icon><CircleCheck /></el-icon>
+          <span>审批任务</span>
+        </el-menu-item>
+        <el-menu-item index="/notifications">
+          <el-icon><Bell /></el-icon>
+          <span>通知中心</span>
+        </el-menu-item>
         <el-sub-menu index="/system">
           <template #title>
             <el-icon><Setting /></el-icon>
@@ -29,6 +49,10 @@
           <el-menu-item index="/system/departments">部门管理</el-menu-item>
           <el-menu-item index="/system/users">用户管理</el-menu-item>
           <el-menu-item index="/system/roles">角色管理</el-menu-item>
+          <el-menu-item index="/system/tags">标签管理</el-menu-item>
+          <el-menu-item index="/system/audit">审计日志</el-menu-item>
+          <el-menu-item index="/system/checklist-templates">清单模板</el-menu-item>
+          <el-menu-item index="/system/workflow-definitions">流程定义</el-menu-item>
         </el-sub-menu>
       </el-menu>
     </el-aside>
@@ -106,7 +130,8 @@ import { useRouter, useRoute } from 'vue-router'
 import { ElMessageBox, ElMessage } from 'element-plus'
 import {
   Odometer, Folder, Setting, FolderChecked,
-  ArrowDown, Close
+  ArrowDown, Close, Document, Briefcase,
+  CircleCheck, Bell
 } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
 import { useTabsStore } from '@/stores/tabs'
@@ -149,7 +174,7 @@ const handleTabClose = (tab: Tab) => {
 // 右键菜单当前标签
 let contextMenuTab: Tab | null = null
 
-const handleTabContextMenu = (event: MouseEvent, tab: Tab) => {
+const handleTabContextMenu = (_event: MouseEvent, tab: Tab) => {
   contextMenuTab = tab
   // 这里可以显示自定义右键菜单，暂时使用下拉菜单代替
 }

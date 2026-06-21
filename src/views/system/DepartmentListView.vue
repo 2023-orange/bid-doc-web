@@ -626,7 +626,7 @@ const mergeManagerUserOptions = (users: UserType[]) => {
   managerUserOptions.value = merged
 }
 
-const handleRowClick = (row: DepartmentManageNode, column: any, event: Event) => {
+const handleRowClick = (row: DepartmentManageNode, _column: any, event: Event) => {
   const target = event.target as HTMLElement
   if (target.closest('.row-actions') || target.closest('.el-button')) {
     return
@@ -696,7 +696,7 @@ const searchManagerUsers = async (keyword = '') => {
       page: 1,
       size: 20
     })
-    mergeManagerUserOptions(data.list || [])
+    mergeManagerUserOptions(data.records || [])
   } catch (error) {
     console.error(error)
   } finally {
