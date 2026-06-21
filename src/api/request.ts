@@ -14,7 +14,8 @@ request.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     const token = getToken()
     if (token) {
-      config.headers['Authorization'] = `Bearer ${token}`
+      // 后端返回 Sa-Token 原值，直接使用，不要加 Bearer 前缀
+      config.headers['Authorization'] = token
     }
     return config
   },
