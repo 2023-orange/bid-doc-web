@@ -1,14 +1,34 @@
 <template>
   <el-container class="layout-container">
+    <!-- 背景装饰层 -->
+    <div class="starry-background">
+      <!-- 光晕 -->
+      <div class="halo-1"></div>
+      <div class="halo-2"></div>
+
+      <!-- 流星 -->
+      <div class="shooting-star direction-1"></div>
+      <div class="shooting-star direction-2"></div>
+      <div class="shooting-star direction-3"></div>
+
+      <!-- 背景星空 -->
+      <div id="stars-background" class="stars-layer"></div>
+    </div>
+
+    <!-- 叠加层星空 -->
+    <div class="star-overlay">
+      <div id="stars-overlay" class="stars-layer"></div>
+    </div>
+
     <!-- 优化后的侧边栏 -->
-    <el-aside :width="isCollapsed ? '64px' : '240px'" class="aside-menu">
+    <el-aside :width="isCollapsed ? '72px' : '280px'" class="aside-menu">
       <!-- Logo区域 -->
       <div class="aside-header">
-        <transition name="logo-fade">
-          <el-icon v-if="!isCollapsed" :size="28" class="logo-icon">
+        <div class="logo-icon-wrapper">
+          <el-icon :size="22" class="logo-icon">
             <FolderChecked />
           </el-icon>
-        </transition>
+        </div>
         <transition name="title-fade">
           <span v-if="!isCollapsed" class="system-title">BID-DOC</span>
         </transition>
@@ -218,7 +238,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessageBox, ElMessage } from 'element-plus'
 import {
@@ -332,26 +352,260 @@ const handleLogout = () => {
     }
   }).catch(() => {})
 }
+
+// 生成星空
+const createStars = (containerId: string, count: number) => {
+  const container = document.getElementById(containerId)
+  if (!container) return
+
+  const sizes = ['small', 'medium', 'large']
+  const colors = [
+    'rgba(255, 255, 255, 0.8)',
+    'rgba(147, 197, 253, 0.7)',
+    'rgba(196, 181, 253, 0.7)'
+  ]
+
+  for (let i = 0; i < count; i++) {
+    const star = document.createElement('div')
+    star.className = `star ${sizes[Math.floor(Math.random() * sizes.length)]}`
+
+    // 随机位置
+    star.style.top = `${Math.random() * 100}%`
+    star.style.left = `${Math.random() * 100}%`
+
+    // 随机颜色
+    star.style.background = colors[Math.floor(Math.random() * colors.length)]
+
+    // 随机闪烁周期 (3-8秒)
+    const duration = 3 + Math.random() * 5
+    star.style.animationDuration = `${duration}s`
+
+    // 随机延迟 (0-5秒)
+    star.style.animationDelay = `${Math.random() * 5}s`
+
+    container.appendChild(star)
+  }
+}
+
+onMounted(() => {
+  // 背景层 50 颗星
+  createStars('stars-background', 50)
+  // 叠加层 30 颗星
+  createStars('stars-overlay', 30)
+})
 </script>
 
 <style scoped>
+/* ==================== 全局背景 ==================== */
 .layout-container {
   height: 100vh;
-  background: #f0f2f5;
+  background: linear-gradient(135deg, #2d3561 0%, #1f2544 50%, #0f0f1e 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+/* 星空背景层 */
+.starry-background {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.stars-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* 星点样式 */
+.stars-layer :deep(.star) {
+  position: absolute;
+  background: white;
+  border-radius: 50%;
+  animation: star-twinkle ease-in-out infinite;
+  pointer-events: none;
+}
+
+.stars-layer :deep(.star.small) { width: 1px; height: 1px; }
+.stars-layer :deep(.star.medium) { width: 2px; height: 2px; }
+.stars-layer :deep(.star.large) { width: 3px; height: 3px; }
+
+@keyframes star-twinkle {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+
+/* 叠加层星空 */
+.star-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 15;
+}
+
+/* 光晕效果 */
+.halo-1 {
+  position: absolute;
+  width: 700px;
+  height: 700px;
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.15) 0%, transparent 70%);
+  top: 25%;
+  right: 10%;
+  border-radius: 50%;
+  animation: pulse-halo-1 20s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.halo-2 {
+  position: absolute;
+  width: 550px;
+  height: 550px;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.12) 0%, transparent 70%);
+  bottom: 15%;
+  left: 15%;
+  border-radius: 50%;
+  animation: pulse-halo-2 16s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 1;
+}
+
+@keyframes pulse-halo-1 {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  50% {
+    transform: scale(1.2);
+    opacity: 0.8;
+  }
+}
+
+@keyframes pulse-halo-2 {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.5;
+  }
+  50% {
+    transform: scale(1.15);
+    opacity: 0.75;
+  }
+}
+
+/* 流星效果 */
+.shooting-star {
+  position: absolute;
+  width: 2px;
+  height: 80px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* 右上到左下 (45°) */
+.shooting-star.direction-1 {
+  top: 5%;
+  right: 15%;
+  background: linear-gradient(
+    to bottom,
+    rgba(147, 197, 253, 0),
+    rgba(147, 197, 253, 0.95),
+    rgba(147, 197, 253, 0)
+  );
+  box-shadow: 0 0 15px rgba(147, 197, 253, 0.8);
+  animation: shooting-1 12s linear infinite;
+}
+
+@keyframes shooting-1 {
+  0% {
+    transform: translateX(0) translateY(0) rotate(45deg);
+    opacity: 0;
+  }
+  5% { opacity: 1; }
+  50% { opacity: 1; }
+  100% {
+    transform: translateX(-800px) translateY(400px) rotate(45deg);
+    opacity: 0;
+  }
+}
+
+/* 左上到右下 (-45°) */
+.shooting-star.direction-2 {
+  top: 20%;
+  left: 10%;
+  background: linear-gradient(
+    to bottom,
+    rgba(196, 181, 253, 0),
+    rgba(196, 181, 253, 0.9),
+    rgba(196, 181, 253, 0)
+  );
+  box-shadow: 0 0 12px rgba(196, 181, 253, 0.7);
+  animation: shooting-2 14s linear infinite;
+}
+
+@keyframes shooting-2 {
+  0% {
+    transform: translateX(0) translateY(0) rotate(-45deg);
+    opacity: 0;
+  }
+  8% { opacity: 1; }
+  55% { opacity: 1; }
+  100% {
+    transform: translateX(800px) translateY(400px) rotate(-45deg);
+    opacity: 0;
+  }
+}
+
+/* 右到左 (30°) */
+.shooting-star.direction-3 {
+  top: 40%;
+  right: 25%;
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0),
+    rgba(255, 255, 255, 0.85),
+    rgba(255, 255, 255, 0)
+  );
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.6);
+  animation: shooting-3 16s linear infinite;
+}
+
+@keyframes shooting-3 {
+  0% {
+    transform: translateX(0) translateY(0) rotate(30deg);
+    opacity: 0;
+  }
+  10% { opacity: 1; }
+  60% { opacity: 1; }
+  100% {
+    transform: translateX(-900px) translateY(300px) rotate(30deg);
+    opacity: 0;
+  }
 }
 
 /* ==================== 侧边栏样式 ==================== */
 .aside-menu {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(249, 250, 251, 0.98) 100%);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 2px 0 24px rgba(0, 0, 0, 0.06), 0 0 1px rgba(0, 0, 0, 0.04);
-  border-right: 1px solid rgba(229, 231, 235, 0.5);
+  background: rgba(31, 37, 68, 0.48);
+  backdrop-filter: blur(48px) saturate(180%);
+  -webkit-backdrop-filter: blur(48px) saturate(180%);
+  transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 4px 0 50px rgba(0, 0, 0, 0.5), inset 1px 0 0 rgba(99, 102, 241, 0.2);
+  border-right: 1px solid rgba(99, 102, 241, 0.25);
   position: relative;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  z-index: 10;
 }
 
 .aside-menu::before {
@@ -360,150 +614,158 @@ const handleLogout = () => {
   top: 0;
   left: 0;
   right: 0;
-  height: 200px;
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.05) 0%, rgba(147, 51, 234, 0.03) 100%);
-  opacity: 0.6;
+  height: 220px;
+  background: linear-gradient(180deg, rgba(99, 102, 241, 0.15) 0%, transparent 100%);
   pointer-events: none;
+  border-radius: 0 0 85% 0;
   z-index: 0;
 }
 
 .aside-header {
-  height: 64px;
+  height: 80px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0 20px;
-  background: rgba(255, 255, 255, 0.8);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(229, 231, 235, 0.6);
-  gap: 12px;
+  padding: 24px 16px;
+  gap: 14px;
   flex-shrink: 0;
   position: relative;
   z-index: 1;
 }
 
-.logo-icon {
-  color: #3b82f6;
-  filter: drop-shadow(0 2px 8px rgba(59, 130, 246, 0.25));
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  animation: logoFloat 3s ease-in-out infinite;
+.logo-icon-wrapper {
+  width: 44px;
+  height: 44px;
+  background: rgba(99, 102, 241, 0.25);
+  backdrop-filter: blur(14px);
+  border: 2px solid rgba(99, 102, 241, 0.45);
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 8px 20px rgba(99, 102, 241, 0.3), inset 0 1px 0 rgba(99, 102, 241, 0.35);
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  animation: logo-breathe 6s ease-in-out infinite;
 }
 
-@keyframes logoFloat {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-3px); }
+@keyframes logo-breathe {
+  0%, 100% {
+    box-shadow: 0 8px 20px rgba(99, 102, 241, 0.3), inset 0 1px 0 rgba(99, 102, 241, 0.35);
+  }
+  50% {
+    box-shadow: 0 10px 30px rgba(99, 102, 241, 0.5), inset 0 1px 0 rgba(99, 102, 241, 0.5);
+  }
+}
+
+.logo-icon-wrapper:hover {
+  transform: rotate(-6deg) scale(1.1);
+  box-shadow: 0 12px 35px rgba(99, 102, 241, 0.5);
+  background: rgba(99, 102, 241, 0.35);
+}
+
+.logo-icon {
+  color: #818cf8;
+  filter: drop-shadow(0 2px 6px rgba(129, 140, 248, 0.4));
 }
 
 .system-title {
   font-size: 20px;
   font-weight: 700;
-  letter-spacing: 2px;
-  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  position: relative;
-}
-
-.system-title::after {
-  content: '';
-  position: absolute;
-  bottom: -4px;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: linear-gradient(90deg, transparent 0%, #3b82f6 50%, transparent 100%);
-  opacity: 0.4;
+  color: #e0e7ff;
+  white-space: nowrap;
+  text-shadow: 0 2px 12px rgba(99, 102, 241, 0.4);
+  letter-spacing: 0.5px;
 }
 
 .menu-scrollbar {
   flex: 1;
   overflow-y: auto;
+  overflow-x: hidden;
+  margin: 0 -7px;
+  padding: 5px 23px;
   position: relative;
   z-index: 1;
 }
 
 .menu-scrollbar::-webkit-scrollbar {
-  width: 6px;
+  width: 5px;
 }
 
 .menu-scrollbar::-webkit-scrollbar-track {
-  background: rgba(0, 0, 0, 0.02);
+  background: rgba(99, 102, 241, 0.05);
+  border-radius: 3px;
 }
 
 .menu-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(59, 130, 246, 0.2);
+  background: rgba(99, 102, 241, 0.3);
   border-radius: 3px;
-  transition: all 0.3s;
 }
 
 .menu-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(59, 130, 246, 0.35);
+  background: rgba(99, 102, 241, 0.5);
 }
 
 .main-menu {
   border-right: none;
   background: transparent;
-  padding: 12px 12px;
 }
 
 .menu-section {
-  margin-bottom: 24px;
+  margin-bottom: 20px;
 }
 
 .section-title {
-  padding: 12px 16px 8px;
   font-size: 11px;
-  color: #6b7280;
+  color: rgba(224, 231, 255, 0.5);
   font-weight: 600;
-  letter-spacing: 1px;
+  letter-spacing: 1.2px;
   text-transform: uppercase;
-  margin-bottom: 4px;
-  position: relative;
-  opacity: 0.8;
+  padding: 14px 16px 8px;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
-.section-title::before {
-  content: '';
-  position: absolute;
-  left: 16px;
-  bottom: 0;
-  width: 24px;
-  height: 2px;
-  background: linear-gradient(90deg, #3b82f6 0%, transparent 100%);
-  opacity: 0.4;
+.aside-menu.collapsed .section-title {
+  opacity: 0;
+  height: 0;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
 }
 
 .main-menu :deep(.el-menu-item),
 .main-menu :deep(.el-sub-menu__title) {
   height: 44px;
   line-height: 44px;
-  margin: 2px 0;
-  border-radius: 10px;
-  color: #374151;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  margin: 4px 0;
+  border-radius: 16px;
+  color: rgba(224, 231, 255, 0.75);
+  transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
   overflow: hidden;
+  background: transparent;
+  border: 1.5px solid transparent;
 }
 
 .main-menu :deep(.el-menu-item::before),
 .main-menu :deep(.el-sub-menu__title::before) {
   content: '';
   position: absolute;
-  left: 0;
-  top: 0;
-  width: 3px;
-  height: 100%;
-  background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+  inset: 0;
+  border-radius: 16px;
+  background: rgba(99, 102, 241, 0.08);
   opacity: 0;
-  transition: opacity 0.25s;
+  transition: opacity 0.35s;
 }
 
 .main-menu :deep(.el-menu-item:hover),
 .main-menu :deep(.el-sub-menu__title:hover) {
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.08) 0%, rgba(147, 51, 234, 0.05) 100%) !important;
-  color: #1f2937;
-  transform: translateX(2px);
+  transform: translateX(4px) scale(1.02);
+  border-color: rgba(99, 102, 241, 0.35);
+  box-shadow: 0 6px 20px rgba(99, 102, 241, 0.25);
+  color: rgba(224, 231, 255, 0.95);
+  background: transparent !important;
 }
 
 .main-menu :deep(.el-menu-item:hover::before),
@@ -512,14 +774,12 @@ const handleLogout = () => {
 }
 
 .main-menu :deep(.el-menu-item.is-active) {
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.12) 0%, rgba(37, 99, 235, 0.1) 100%) !important;
-  color: #1e40af;
+  background: rgba(99, 102, 241, 0.22) !important;
+  backdrop-filter: blur(25px);
+  border-color: rgba(99, 102, 241, 0.55);
+  color: #e0e7ff;
   font-weight: 600;
-  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.5);
-}
-
-.main-menu :deep(.el-menu-item.is-active::before) {
-  opacity: 1;
+  box-shadow: 0 10px 30px rgba(99, 102, 241, 0.35), inset 0 1px 0 rgba(99, 102, 241, 0.45);
 }
 
 .main-menu :deep(.el-menu-item.is-active::after) {
@@ -528,98 +788,114 @@ const handleLogout = () => {
   right: 12px;
   top: 50%;
   transform: translateY(-50%);
-  width: 6px;
-  height: 6px;
-  background: #3b82f6;
+  width: 8px;
+  height: 8px;
+  background: #818cf8;
   border-radius: 50%;
-  box-shadow: 0 0 8px rgba(59, 130, 246, 0.6);
-  animation: pulse 2s ease-in-out infinite;
+  animation: pulse-glow-indigo 2.5s ease-in-out infinite;
 }
 
-@keyframes pulse {
+@keyframes pulse-glow-indigo {
   0%, 100% {
     opacity: 1;
-    box-shadow: 0 0 8px rgba(59, 130, 246, 0.6);
+    transform: translateY(-50%) scale(1);
+    box-shadow: 0 0 18px rgba(129, 140, 248, 1);
   }
   50% {
-    opacity: 0.6;
-    box-shadow: 0 0 12px rgba(59, 130, 246, 0.8);
+    opacity: 0.75;
+    transform: translateY(-50%) scale(1.4);
+    box-shadow: 0 0 26px rgba(129, 140, 248, 1);
   }
 }
 
 .main-menu :deep(.el-sub-menu.is-opened > .el-sub-menu__title) {
-  background: rgba(59, 130, 246, 0.06);
-  color: #1f2937;
+  background: rgba(99, 102, 241, 0.12);
+  color: #e0e7ff;
 }
 
 .main-menu :deep(.el-menu-item .el-icon),
 .main-menu :deep(.el-sub-menu__title .el-icon) {
   font-size: 18px;
-  margin-right: 12px;
-  color: #6b7280;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  width: 22px;
+  color: rgba(224, 231, 255, 0.6);
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  filter: drop-shadow(0 2px 6px rgba(99, 102, 241, 0.3));
 }
 
 .main-menu :deep(.el-menu-item:hover .el-icon),
 .main-menu :deep(.el-sub-menu__title:hover .el-icon) {
-  color: #3b82f6;
-  transform: scale(1.1) rotate(5deg);
+  transform: scale(1.2) rotate(-8deg);
+  color: #818cf8;
+  filter: drop-shadow(0 4px 10px rgba(99, 102, 241, 0.5));
 }
 
 .main-menu :deep(.el-menu-item.is-active .el-icon) {
-  color: #3b82f6;
-  filter: drop-shadow(0 2px 4px rgba(59, 130, 246, 0.3));
+  color: #818cf8;
+  filter: drop-shadow(0 3px 8px rgba(129, 140, 248, 0.6));
+  animation: icon-bounce 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes icon-bounce {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  25% { transform: scale(1.25) rotate(-5deg); }
+  50% { transform: scale(1.15) rotate(3deg); }
+  75% { transform: scale(1.2) rotate(-2deg); }
 }
 
 .main-menu :deep(.el-sub-menu .el-menu-item) {
   padding-left: 48px !important;
   min-width: unset;
-  background: rgba(249, 250, 251, 0.5);
+  background: rgba(31, 37, 68, 0.3);
   margin: 1px 0;
-  border-radius: 8px;
+  border-radius: 12px;
+  height: 40px;
+  line-height: 40px;
 }
 
 .main-menu :deep(.el-sub-menu .el-menu-item:hover) {
-  background: rgba(59, 130, 246, 0.08) !important;
+  background: rgba(99, 102, 241, 0.15) !important;
 }
 
 .main-menu :deep(.el-sub-menu .el-menu-item.is-active) {
-  background: rgba(59, 130, 246, 0.12) !important;
-  color: #1e40af;
+  background: rgba(99, 102, 241, 0.25) !important;
+  color: #e0e7ff;
   font-weight: 500;
 }
 
 .collapse-trigger {
-  height: 48px;
+  position: absolute;
+  right: -16px;
+  top: 100px;
+  width: 32px;
+  height: 32px;
+  background: rgba(99, 102, 241, 0.25);
+  backdrop-filter: blur(20px);
+  border: 2px solid rgba(99, 102, 241, 0.45);
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-top: 1px solid rgba(229, 231, 235, 0.6);
-  background: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(8px);
-  color: #6b7280;
   cursor: pointer;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  flex-shrink: 0;
-  position: relative;
-  z-index: 1;
+  box-shadow: 0 6px 16px rgba(99, 102, 241, 0.35), inset 0 1px 0 rgba(99, 102, 241, 0.35);
+  transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 20;
+  color: #818cf8;
 }
 
 .collapse-trigger:hover {
-  background: rgba(59, 130, 246, 0.08);
-  color: #3b82f6;
-}
-
-.collapse-trigger:active {
-  transform: scale(0.95);
+  background: rgba(99, 102, 241, 0.4);
+  transform: scale(1.2) rotate(90deg);
+  box-shadow: 0 8px 24px rgba(99, 102, 241, 0.55);
 }
 
 .collapse-trigger .el-icon {
-  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  font-size: 13px;
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
 }
 
-.collapse-trigger:hover .el-icon {
-  transform: translateX(3px);
+.aside-menu.collapsed .collapse-trigger .el-icon {
+  transform: rotate(180deg);
 }
 
 /* ==================== 主容器样式 ==================== */
@@ -628,22 +904,36 @@ const handleLogout = () => {
   flex-direction: column;
   height: 100vh;
   overflow: hidden;
+  position: relative;
+  z-index: 5;
 }
 
 .header-section {
-  background: #fff;
-  border-bottom: 1px solid #e5e7eb;
+  background: rgba(31, 37, 68, 0.55);
+  backdrop-filter: blur(25px);
+  border-bottom: 1px solid rgba(99, 102, 241, 0.25);
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 0 24px;
   height: 64px;
   flex-shrink: 0;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  position: relative;
+  z-index: 5;
 }
 
 .header-left {
   flex: 1;
+}
+
+.header-left :deep(.el-breadcrumb__inner),
+.header-left :deep(.el-breadcrumb__separator) {
+  color: rgba(224, 231, 255, 0.8);
+}
+
+.header-left :deep(.el-breadcrumb__inner):hover {
+  color: #818cf8;
 }
 
 .header-right {
@@ -653,14 +943,17 @@ const handleLogout = () => {
 }
 
 .icon-button {
-  color: #6b7280;
+  color: rgba(224, 231, 255, 0.7);
   border: none;
-  background: transparent;
+  background: rgba(99, 102, 241, 0.15);
+  backdrop-filter: blur(10px);
+  transition: all 0.3s;
 }
 
 .icon-button:hover {
-  color: #3b82f6;
-  background: #f3f4f6;
+  color: #818cf8;
+  background: rgba(99, 102, 241, 0.25);
+  transform: scale(1.1);
 }
 
 .notification-badge {
@@ -675,15 +968,17 @@ const handleLogout = () => {
   padding: 8px 12px;
   border-radius: 8px;
   transition: all 0.3s;
+  background: rgba(99, 102, 241, 0.1);
 }
 
 .user-profile:hover {
-  background: #f3f4f6;
+  background: rgba(99, 102, 241, 0.2);
 }
 
 .user-avatar {
-  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
   font-size: 16px;
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
 }
 
 .user-info {
@@ -696,16 +991,16 @@ const handleLogout = () => {
 .username {
   font-size: 14px;
   font-weight: 500;
-  color: #1f2937;
+  color: #e0e7ff;
 }
 
 .user-role {
   font-size: 12px;
-  color: #9ca3af;
+  color: rgba(224, 231, 255, 0.6);
 }
 
 .dropdown-icon {
-  color: #9ca3af;
+  color: rgba(224, 231, 255, 0.6);
   font-size: 14px;
   transition: transform 0.3s;
 }
@@ -714,12 +1009,15 @@ const handleLogout = () => {
 .tabs-bar {
   display: flex;
   align-items: center;
-  background: #fff;
-  border-bottom: 1px solid #e5e7eb;
+  background: rgba(31, 37, 68, 0.5);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(99, 102, 241, 0.2);
   padding: 0 16px;
   gap: 12px;
   height: 44px;
   flex-shrink: 0;
+  position: relative;
+  z-index: 5;
 }
 
 .tabs-container {
@@ -736,7 +1034,7 @@ const handleLogout = () => {
 }
 
 .tabs-container::-webkit-scrollbar-thumb {
-  background: #d1d5db;
+  background: rgba(99, 102, 241, 0.3);
   border-radius: 2px;
 }
 
@@ -745,26 +1043,29 @@ const handleLogout = () => {
   align-items: center;
   gap: 8px;
   padding: 6px 14px;
-  background: #f9fafb;
-  border: 1px solid #e5e7eb;
+  background: rgba(99, 102, 241, 0.1);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(99, 102, 241, 0.2);
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.2s;
   flex-shrink: 0;
   max-width: 180px;
   user-select: none;
+  color: rgba(224, 231, 255, 0.8);
 }
 
 .tab-item:hover {
-  background: #eff6ff;
-  border-color: #bfdbfe;
+  background: rgba(99, 102, 241, 0.2);
+  border-color: rgba(99, 102, 241, 0.4);
+  color: #e0e7ff;
 }
 
 .tab-item.active {
-  background: #3b82f6;
-  border-color: #3b82f6;
-  color: #fff;
-  box-shadow: 0 2px 6px rgba(59, 130, 246, 0.25);
+  background: rgba(99, 102, 241, 0.3);
+  border-color: rgba(99, 102, 241, 0.5);
+  color: #e0e7ff;
+  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.4);
 }
 
 .tab-title {
@@ -776,7 +1077,6 @@ const handleLogout = () => {
 }
 
 .tab-item.active .tab-title {
-  color: #fff;
   font-weight: 500;
 }
 
@@ -789,23 +1089,53 @@ const handleLogout = () => {
 }
 
 .tab-close:hover {
-  background: rgba(0, 0, 0, 0.08);
+  background: rgba(224, 231, 255, 0.15);
 }
 
 .tab-item.active .tab-close:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(224, 231, 255, 0.2);
 }
 
 .tabs-actions {
   flex-shrink: 0;
 }
 
+.tabs-actions :deep(.el-button) {
+  background: rgba(99, 102, 241, 0.15);
+  border-color: rgba(99, 102, 241, 0.3);
+  color: rgba(224, 231, 255, 0.8);
+}
+
+.tabs-actions :deep(.el-button:hover) {
+  background: rgba(99, 102, 241, 0.25);
+  border-color: rgba(99, 102, 241, 0.4);
+}
+
 /* ==================== 主内容区样式 ==================== */
 .main-content {
   flex: 1;
-  background: #f9fafb;
+  background: rgba(15, 15, 30, 0.3);
   padding: 20px;
   overflow-y: auto;
+  position: relative;
+  z-index: 5;
+}
+
+.main-content::-webkit-scrollbar {
+  width: 8px;
+}
+
+.main-content::-webkit-scrollbar-track {
+  background: rgba(99, 102, 241, 0.05);
+}
+
+.main-content::-webkit-scrollbar-thumb {
+  background: rgba(99, 102, 241, 0.25);
+  border-radius: 4px;
+}
+
+.main-content::-webkit-scrollbar-thumb:hover {
+  background: rgba(99, 102, 241, 0.4);
 }
 
 /* ==================== 动画效果 ==================== */
